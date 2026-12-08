@@ -46,10 +46,15 @@ const cuerpoRegistrar = z.object({
 });
 const cuerpoIgnorar = z.object({ ignorada: z.boolean() });
 
-interface FilaLinea { id: string; cuenta_id: string; moneda: string; fecha: string; monto: string; descripcion: string; referencia: string | null; contraparte: string | null; ignorada: boolean; conciliado: string; importacion_id: string }
+interface FilaLinea {
+  id: string; cuenta_id: string; moneda: string; fecha: string; monto: string; descripcion: string; referencia: string | null; contraparte: string | null;
+  ignorada: boolean; conciliado: string; importacion_id: string; conciliaciones: { id: string; movimientoId: string; monto: string; descripcion: string }[];
+}
 const SELECT_LINEA = `
   SELECT l.id, l.cuenta_id, k.moneda, to_char(l.fecha, 'YYYY-MM-DD') AS fecha, l.monto::text, l.descripcion, l.referencia, l.contraparte, l.ignorada, l.importacion_id,
-         coalesce((SELECT sum(z.monto) FROM app.conciliacion z WHERE z.linea_id = l.id AND z.revertida_en IS NULL), 0)::text AS conciliado
+         coalesce((SELECT sum(z.monto) FROM app.conciliacion z WHERE z.linea_id = l.id AND z.revertida_en IS NULL), 0)::text AS conciliado,
+         coalesce((SELECT json_agg(json_build_object('id', z.id, 'movimientoId', z.movimiento_id, 'monto', z.monto::text, 'descripcion', m.descripcion) ORDER BY z.creado_en)
+                     FROM app.conciliacion z JOIN app.movimiento m ON m.id = z.movimiento_id WHERE z.linea_id = l.id AND z.revertida_en IS NULL), '[]') AS conciliaciones
     FROM app.linea_extracto l JOIN app.cuenta_financiera k ON k.id = l.cuenta_id`;
 function lineaJson(l: FilaLinea) {
   const abs = new D(l.monto).abs();
@@ -59,6 +64,7 @@ function lineaJson(l: FilaLinea) {
     id: l.id, cuentaId: l.cuenta_id, fecha: l.fecha, monto: { monto: normalizar(l.monto), moneda: l.moneda }, sentido: new D(l.monto).gt(0) ? "ingreso" : "egreso",
     descripcion: l.descripcion, referencia: l.referencia, contraparte: l.contraparte, estado, importacionId: l.importacion_id,
     conciliado: { monto: normalizar(l.conciliado), moneda: l.moneda }, pendiente: { monto: pendiente.toFixed(), moneda: l.moneda },
+    conciliaciones: l.conciliaciones.map((z) => ({ ...z, monto: { monto: normalizar(z.monto), moneda: l.moneda } })),
   };
 }
 async function leerLinea(c: Cliente, id: string, bloquear = false) {

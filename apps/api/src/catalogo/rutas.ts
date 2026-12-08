@@ -34,7 +34,9 @@ export const RUTAS_CATALOGO = [
 ] as const;
 
 const cuerpoTipo = z.object({
-  clave: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/, "La clave usa minúsculas, números y guion bajo, y empieza con una letra."),
+  clave: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/, "La clave usa minúsculas, números y guion bajo, y empieza con una letra.")
+    // Rutas propias de la interfaz bajo «Espacios»: un espacio con esa clave quedaría inaccesible.
+    .refine((k) => !["nuevo", "comercial", "finanzas"].includes(k), "Esa clave está reservada. Elige otra."),
   nombre: z.string().trim().min(1).max(80),
   campos: z.unknown(),
 });

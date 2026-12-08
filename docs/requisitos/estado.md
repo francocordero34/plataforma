@@ -17,7 +17,7 @@ Estados (06§1): **Cumplido**, **Parcial**, **Simulado**, **Bloqueado**, **Pendi
 | SEC.R09 | Parcial | Redacción de cookies y claves en logs | Revisión con telemetría (1f) |
 | PLAN.R01 | Cumplido (API) | `plan-free.test.ts`: 6 meses calendario, máximo 2 usuarios, sin pago | — |
 | PLAN.R02 | Parcial | Entitlements atómicos en `plan_version`; PRO/FULL sin codificar | Planes pagados (DP-02) |
-| PLAN.R04 | Parcial | `test/unidad/politicas.test.ts` (PLAN-01) | Aplicarlo en cada función a medida que exista (importar, exportar, etc.) |
+| PLAN.R04 | Parcial | `test/unidad/politicas.test.ts` (PLAN-01); `finanzas.test.ts` (PLAN-01): FREE no importa extractos ni exporta, en API y en pantalla | IA y panel avanzado (fases 9 y 10) |
 | PLAN.R05 | Parcial | Entitlement `cotizacion.pdf` permitido en FREE | Generación de PDF (fase 4) |
 | PLAN.R06 | Parcial | `eliminar` negado en FREE en el servicio de políticas; `papelera.test.ts`: FREE no envía a la papelera | Aplicarlo en reglas, IA e importaciones |
 | PLAN.R08 | Parcial | `plan-free.test.ts`: FREE vencido → consulta (PLAN-02) | Avisos previos y política de conservación (DP-05, fase 10) |
@@ -69,3 +69,14 @@ Estados (06§1): **Cumplido**, **Parcial**, **Simulado**, **Bloqueado**, **Pendi
 | SEC.R13 | Cumplido para cotizaciones | `comercial.test.ts` (SEC-04): token de 256 bits guardado como hash, alcance de una versión, revocación, vencimiento, respuestas idénticas para enlaces inválidos | Otros enlaces públicos cuando existan |
 | PLAN.R05 | Cumplido | `comercial.test.ts` (PLAN-01): una empresa FREE genera el PDF individual | Envío por correo: no hay correo real (se comparte el enlace) |
 | CORE.R19 | Cumplido para cotizaciones | `comercial.test.ts`: instantánea con valor, moneda, origen, reglas, actor y fecha; un *trigger* bloquea cambios en versiones emitidas | Otros documentos cuando existan |
+| FIN.R01 | Cumplido | `finanzas.test.ts` (FIN-02): venta 100, cobro 40 → venta 100, caja 40, saldo 60; cuentas por pagar con pagos parciales; resumen que separa devengo, caja, saldos y rentabilidad, con aviso de que no es contabilidad formal | — |
+| FIN.R02 | Cumplido | `finanzas.test.ts` (FIN-01): flujo resumido y detallado, subcategorías, períodos de día a año, filtros por cuenta, cliente, centro de costo y moneda, drill-down | Filtro por proyecto en pantalla (la API ya lo tiene) |
+| FIN.R03 | Cumplido | `finanzas.test.ts`: presupuesto vs real vs proyección, desviación en monto y % sin % con base cero, saldos inicial, final y proyectado, fechas previstas | — |
+| FIN.R04 | Cumplido | `finanzas.test.ts`: versiones (borrador, aprobada, reemplazada), supuestos y responsable, dimensiones opcionales sin doble conteo | — |
+| FIN.R05 | Cumplido | `finanzas.test.ts` (FIN-03): copia lógica a la fecha base, variables editables, comparación y explicación determinista, datos reales intactos, presupuesto solo con confirmación explícita | — |
+| FIN.R06 | Cumplido | `finanzas.test.ts`: importación de CSV y Excel solo con `importar.masivo`; FREE mantiene el registro manual; no hay conexión bancaria | — |
+| FIN.R07 | Cumplido | `finanzas.test.ts` (FIN-02): sugerencias por monto, referencia, fecha y contraparte, ambiguos para confirmar, conciliación parcial, sin duplicados al reimportar, reversión con rastro | — |
+| FIN.R08 | Parcial | `finanzas.test.ts`: cada cobro y pago crea un único movimiento, y lo emitido no es caja | Asociar el RCV (fase 8) |
+| FIN.R09 | Cumplido | `finanzas.test.ts`, `test/unidad/finanzas.test.ts`: Excel con IDs, categorías, fuentes y hoja de filtros, leído de vuelta; solo con `exportar.general` | — |
+| FIN.R10 | Parcial | `finanzas.test.ts`: rentabilidad por cliente, centro de costo y producto (y proyecto, con los costos de recursos) | Por proceso (fase 6) |
+| PLAN.R20 | Cumplido | `finanzas.test.ts`: importar y exportar son derechos propios, que no se infieren de ver o editar | — |

@@ -6,6 +6,7 @@ import { navegar, rutaDeEmpresa, useRuta } from "./navegacion";
 import { Acceso } from "./pantallas/Acceso";
 import { Asistente } from "./pantallas/Asistente";
 import { Comercial } from "./pantallas/comercial/Comercial";
+import { Finanzas } from "./pantallas/finanzas/Finanzas";
 import { CotizacionPublica } from "./pantallas/CotizacionPublica";
 import { Informacion } from "./pantallas/Informacion";
 import { Configuracion } from "./pantallas/Configuracion";
@@ -81,7 +82,10 @@ function AppPrivada() {
       {seccion.clave === "espacios" && enEmpresa?.resto && (enEmpresa.resto === "comercial" || enEmpresa.resto.startsWith("comercial/")) && (
         <Comercial empresaId={empresa.empresaId} resto={enEmpresa.resto} />
       )}
-      {seccion.clave === "espacios" && enEmpresa?.resto && enEmpresa.resto !== "nuevo" && !enEmpresa.resto.startsWith("comercial") && !enEmpresa.resto.includes("/") && (
+      {seccion.clave === "espacios" && enEmpresa?.resto && (enEmpresa.resto === "finanzas" || enEmpresa.resto.startsWith("finanzas/")) && (
+        <Finanzas empresaId={empresa.empresaId} resto={enEmpresa.resto} />
+      )}
+      {seccion.clave === "espacios" && enEmpresa?.resto && enEmpresa.resto !== "nuevo" && enEmpresa.resto !== "comercial" && enEmpresa.resto !== "finanzas" && !enEmpresa.resto.includes("/") && (
         <Espacio key={enEmpresa.resto} empresaId={empresa.empresaId} clave={enEmpresa.resto} />
       )}
       {seccion.clave === "informacion" && <Informacion empresaId={empresa.empresaId} />}
