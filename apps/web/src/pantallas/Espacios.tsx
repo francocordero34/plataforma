@@ -21,6 +21,12 @@ export function Espacios({ empresaId }: { empresaId: string }) {
           <p>Un espacio agrupa lo que gestionas: clientes, productos, ventas o tareas.</p>
         </Vacio>
       )}
+      <ul className="lista-tarjetas">
+        <li className="tarjeta destacada">
+          <h2><Enlace href={`/e/${empresaId}/espacios/comercial`}>Cotizaciones y ventas</Enlace></h2>
+          <p className="ayuda">Cotiza desde tu catálogo, comparte un enlace para que el cliente acepte y lleva ventas y cobros.</p>
+        </li>
+      </ul>
       {tipos.datos && tipos.datos.tipos.length > 0 && (
         <ul className="lista-tarjetas">
           {tipos.datos.tipos.map((t) => (

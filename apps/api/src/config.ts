@@ -22,6 +22,26 @@ const esquema = z.object({
   IA_PROVEEDOR: z.enum(["simulado"]).default("simulado"),
   /** Tiempo máximo de una petición de IA antes de degradar a la plantilla básica (técnico). */
   IA_TIEMPO_MAXIMO_MS: z.coerce.number().int().positive().max(120000).default(15000),
+  /**
+   * Nombre de la marca para el texto discreto «Creado con [nombre]» del PDF (COM.R05). La marca es una
+   * decisión pendiente (DP-01): sin valor, el PDF no lleva ese texto.
+   */
+  MARCA_NOMBRE: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? undefined : v), z.string().trim().max(60).optional()),
+  /** Ruta a un Chromium ya instalado para imprimir PDF; sin valor, se usa el que instala Playwright. */
+  PDF_NAVEGADOR_RUTA: z.preprocess((v) => (v === "" ? undefined : v), z.string().optional()),
+  /** Tiempo máximo para imprimir un PDF (técnico). */
+  PDF_TIEMPO_MAXIMO_MS: z.coerce.number().int().positive().max(120000).default(20000),
+  /** PDF que se imprimen a la vez en un servidor, para acotar memoria (técnico). */
+  PDF_SIMULTANEOS: z.coerce.number().int().min(1).max(16).default(2),
+  /**
+   * Plazo máximo de un enlace público de cotización, en días (seguridad, SEC.R13). El enlace vence antes
+   * si termina la vigencia de la cotización. Es un límite técnico de exposición, no comercial.
+   */
+  ENLACE_COTIZACION_DIAS_MAXIMO: z.coerce.number().int().min(1).max(365).default(30),
+  /** Peticiones por IP y minuto a los endpoints públicos (SEC.R08). */
+  LIMITE_PUBLICO_POR_MINUTO: z.coerce.number().int().positive().default(30),
+  /** Cada cuánto entrega eventos el publicador del outbox (técnico); 0 lo apaga (pruebas). */
+  OUTBOX_INTERVALO_MS: z.coerce.number().int().min(0).max(60000).default(1000),
 }).refine((c) => c.NODE_ENV !== "produccion" || Boolean(c.MFA_CLAVE_CIFRADO), {
   message: "MFA_CLAVE_CIFRADO es obligatoria en producción",
   path: ["MFA_CLAVE_CIFRADO"],

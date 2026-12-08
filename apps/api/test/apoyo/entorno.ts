@@ -18,6 +18,8 @@ export async function nuevaApp(extra: Record<string, string> = {}) {
     MFA_CLAVE_CIFRADO: CLAVE_CIFRADO_PRUEBAS,
     // Holgado para que las suites que registran varias personas no choquen con el límite; hay una prueba propia del límite.
     LIMITE_ACCESO_POR_MINUTO: "100",
+    // Chromium para los PDF: en CI lo instala Playwright; en otros entornos se puede indicar uno ya instalado.
+    ...(process.env.PDF_NAVEGADOR_RUTA ? { PDF_NAVEGADOR_RUTA: process.env.PDF_NAVEGADOR_RUTA } : {}),
     ...extra,
   });
   const app = await construirApp(config, { pool });

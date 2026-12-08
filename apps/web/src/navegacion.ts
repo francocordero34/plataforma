@@ -17,8 +17,8 @@ export function useRuta(): string {
   return ruta;
 }
 
-/** "/e/:empresaId/seccion/resto" → { empresaId, seccion, resto }. */
+/** "/e/:empresaId/seccion/resto" → { empresaId, seccion, resto }. El resto puede tener varios tramos. */
 export function rutaDeEmpresa(ruta: string): { empresaId: string; seccion: string; resto: string | null } | null {
-  const m = /^\/e\/([0-9a-f-]{36})(?:\/([a-z]+)(?:\/([a-z0-9_]+))?)?\/?$/.exec(ruta);
+  const m = /^\/e\/([0-9a-f-]{36})(?:\/([a-z]+)(?:\/([a-z0-9_-]+(?:\/[a-z0-9_-]+)*))?)?\/?$/.exec(ruta);
   return m ? { empresaId: m[1]!, seccion: m[2] ?? "inicio", resto: m[3] ?? null } : null;
 }

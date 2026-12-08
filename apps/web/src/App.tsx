@@ -5,6 +5,9 @@ import { Marco, SECCIONES } from "./componentes/Marco";
 import { navegar, rutaDeEmpresa, useRuta } from "./navegacion";
 import { Acceso } from "./pantallas/Acceso";
 import { Asistente } from "./pantallas/Asistente";
+import { Comercial } from "./pantallas/comercial/Comercial";
+import { CotizacionPublica } from "./pantallas/CotizacionPublica";
+import { Informacion } from "./pantallas/Informacion";
 import { Configuracion } from "./pantallas/Configuracion";
 import { Espacio } from "./pantallas/Espacio";
 import { Espacios } from "./pantallas/Espacios";
@@ -12,10 +15,17 @@ import { NuevoEspacio } from "./pantallas/NuevoEspacio";
 import { PanelContexto } from "./panel";
 import { Inicio } from "./pantallas/Inicio";
 import { NuevaEmpresa } from "./pantallas/NuevaEmpresa";
-import { Proximamente } from "./pantallas/Proximamente";
 import { useCarga } from "./useCarga";
 
+/** La página pública de una cotización no necesita cuenta: se atiende antes que todo lo demás. */
 export function App() {
+  const ruta = useRuta();
+  const publica = /^\/c\/([A-Za-z0-9_-]{20,})\/?$/.exec(ruta);
+  if (publica) return <CotizacionPublica token={publica[1]!} />;
+  return <AppPrivada />;
+}
+
+function AppPrivada() {
   const ruta = useRuta();
   const [panel, setPanel] = useState<ReactNode>(null);
   useEffect(() => setPanel(null), [ruta]);
@@ -68,12 +78,13 @@ export function App() {
       {seccion.clave === "inicio" && <Inicio empresaId={empresa.empresaId} nombre={datos.usuario.nombre ?? empresa.nombre} />}
       {seccion.clave === "espacios" && !enEmpresa?.resto && <Espacios empresaId={empresa.empresaId} />}
       {seccion.clave === "espacios" && enEmpresa?.resto === "nuevo" && <NuevoEspacio empresaId={empresa.empresaId} />}
-      {seccion.clave === "espacios" && enEmpresa?.resto && enEmpresa.resto !== "nuevo" && (
+      {seccion.clave === "espacios" && enEmpresa?.resto && (enEmpresa.resto === "comercial" || enEmpresa.resto.startsWith("comercial/")) && (
+        <Comercial empresaId={empresa.empresaId} resto={enEmpresa.resto} />
+      )}
+      {seccion.clave === "espacios" && enEmpresa?.resto && enEmpresa.resto !== "nuevo" && !enEmpresa.resto.startsWith("comercial") && !enEmpresa.resto.includes("/") && (
         <Espacio key={enEmpresa.resto} empresaId={empresa.empresaId} clave={enEmpresa.resto} />
       )}
-      {seccion.clave === "informacion" && (
-        <Proximamente titulo="Información" descripcion="Aquí verás indicadores y reportes de tu negocio, con acceso al origen de cada valor." />
-      )}
+      {seccion.clave === "informacion" && <Informacion empresaId={empresa.empresaId} />}
       {seccion.clave === "bienvenida" && (
         <Asistente empresaId={empresa.empresaId} bienvenida alTerminar={() => navegar(`/e/${empresa.empresaId}/espacios`)} />
       )}

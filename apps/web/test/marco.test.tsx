@@ -58,11 +58,17 @@ describe("CORE.R22 / CORE.R23 · estructura y accesibilidad de la web", () => {
     expect(await screen.findByText(/Puedes ver tu información, pero no editarla/)).toBeTruthy();
   });
 
-  it("las secciones que aún no existen lo dicen claramente", async () => {
-    conSesion();
+  it("CORE.R23 › Información sin datos lo dice claramente y orienta qué hacer", async () => {
+    conSesion({
+      [`GET /empresas/${EMPRESA}/comercial/indicadores`]: { cuerpo: {
+        periodo: { desde: null, hasta: "2026-12-08" }, monedaReporte: "CLP", fechaConversion: "2026-12-08",
+        totales: { ventas: 0, neto: "0", cobrado: "0", saldo: "0" }, porCliente: [], porProducto: [], porProyecto: [], porPeriodo: [], porEstadoPago: [],
+        cotizaciones: { emitidas: 0, aceptadas: 0, rechazadas: 0, pendientes: 0, tasaAceptacion: null }, pipeline: null,
+      } },
+    });
     history.replaceState(null, "", `/e/${EMPRESA}/informacion`);
     render(<App />);
-    expect(await screen.findByRole("heading", { name: "Esta sección todavía no está disponible" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Aún no hay datos comerciales" })).toBeTruthy();
   });
 
   it("una ruta de otra empresa o desconocida vuelve al inicio de una empresa propia", async () => {
