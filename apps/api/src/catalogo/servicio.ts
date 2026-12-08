@@ -1,5 +1,6 @@
 import { Ajv, type ValidateFunction } from "ajv";
 import type { Cliente } from "../plataforma/db.js";
+import { efectosExternos, publicarEvento } from "../plataforma/eventos.js";
 import { ErrorApp, noEncontrado } from "../plataforma/errores.js";
 import { type DefinicionCampo, esquemaJson, listaCampos, predeterminados, validacionesExtra, verificarCompatibilidad } from "./campos.js";
 
@@ -30,6 +31,8 @@ export interface ContextoAccion {
   actorId: string;
   rol: "admin" | "operativo" | "consultor";
   correlacion: string;
+  /** Profundidad de la cadena de eventos que originó esta acción (0 = acción de una persona). */
+  profundidad?: number;
 }
 
 /**
@@ -216,6 +219,13 @@ export async function crearObjeto(c: Cliente, ctx: ContextoAccion, clave: string
   await guardarHistorial(c, { id, version: 1, esquemaVersion: t.version, atributos: completos }, "crear", actorId, correlacion);
   const objeto = await leerObjeto(c, id);
   for (const g of ganchos) await g(c, ctx, t, null, objeto);
+  await publicarEvento(c, {
+    tipo: "objeto.creado",
+    agregadoId: id,
+    payload: { tipo: t.clave, version: 1, campos: Object.keys(completos) },
+    correlacion,
+    profundidad: ctx.profundidad ?? 0,
+  });
   return objeto;
 }
 
@@ -226,6 +236,7 @@ export async function crearObjeto(c: Cliente, ctx: ContextoAccion, clave: string
  */
 export async function actualizarObjeto(
   c: Cliente, ctx: ContextoAccion, id: string, versionEsperada: number, cambios: Record<string, unknown>,
+  causa: "actualizar" | "deshacer" = "actualizar",
 ) {
   const { actorId, correlacion } = ctx;
   const actual = await leerObjeto(c, id);
@@ -243,10 +254,52 @@ export async function actualizarObjeto(
     throw new ErrorApp(409, "version_desactualizada", "Alguien más modificó este registro. Recarga para ver los cambios.");
   }
   await sincronizarRelaciones(c, t, actual.id, nuevos);
-  await guardarHistorial(c, { id: actual.id, version: versionEsperada + 1, esquemaVersion: t.version, atributos: nuevos }, "actualizar", actorId, correlacion);
+  await guardarHistorial(c, { id: actual.id, version: versionEsperada + 1, esquemaVersion: t.version, atributos: nuevos }, causa, actorId, correlacion);
   const objeto = await leerObjeto(c, id);
   for (const g of ganchos) await g(c, ctx, t, actual, objeto);
+  const cambiados = Object.keys(nuevos).filter((k) => JSON.stringify(nuevos[k]) !== JSON.stringify(actual.atributos[k]));
+  await publicarEvento(c, {
+    tipo: "objeto.actualizado",
+    agregadoId: actual.id,
+    payload: { tipo: t.clave, version: objeto.version, campos: cambiados, causa },
+    correlacion,
+    profundidad: ctx.profundidad ?? 0,
+  });
   return { anterior: actual, objeto };
+}
+
+/**
+ * Deshace el último cambio de un objeto volviendo a los atributos de la versión anterior, como una
+ * versión nueva (evento compensatorio, CORE.R14). Pasa por las mismas validaciones y procesos, y avisa
+ * si algún efecto externo del cambio no se puede revertir.
+ */
+export async function deshacerUltimoCambio(c: Cliente, ctx: ContextoAccion, id: string, versionActual: number) {
+  const actual = await leerObjeto(c, id);
+  if (actual.version !== versionActual) {
+    throw new ErrorApp(409, "version_desactualizada", "Alguien más modificó este registro. Recarga para ver los cambios.");
+  }
+  if (actual.version < 2) throw new ErrorApp(409, "nada_que_deshacer", "Este registro no tiene cambios para deshacer.");
+  const previa = await c.query<{ atributos: Record<string, unknown> }>(
+    "SELECT atributos FROM app.objeto_historial WHERE objeto_id = $1 AND version = $2",
+    [actual.id, actual.version - 1],
+  );
+  const atributos = previa.rows[0]?.atributos;
+  if (!atributos) throw new ErrorApp(409, "nada_que_deshacer", "No se encontró la versión anterior.");
+  const evento = await c.query<{ id: string }>(
+    `SELECT coalesce(max(id), 0)::text AS id FROM app.outbox
+      WHERE agregado_id = $1 AND tipo IN ('objeto.creado', 'objeto.actualizado') AND (payload ->> 'version')::int < $2`,
+    [actual.id, actual.version],
+  );
+  const externos = await efectosExternos(c, actual.id, evento.rows[0]?.id ?? "0");
+  // Se reemplaza el conjunto completo de atributos: lo que no estaba en la versión anterior queda vacío.
+  const reemplazo: Record<string, unknown> = Object.fromEntries(Object.keys(actual.atributos).map((k) => [k, null]));
+  const r = await actualizarObjeto(c, ctx, id, versionActual, { ...reemplazo, ...atributos }, "deshacer");
+  return {
+    objeto: r.objeto,
+    irreversibles: externos.length
+      ? [`Este cambio ya produjo efectos fuera del sistema que no se pueden deshacer (${externos.join(", ")}).`]
+      : [],
+  };
 }
 
 export async function listarObjetos(c: Cliente, clave: string, limite: number, despuesDe?: string) {

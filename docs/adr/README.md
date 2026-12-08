@@ -9,8 +9,8 @@ El detalle de cada decisión está resumido en `docs/planificacion/02_registro_d
 | 002 | TypeScript en servidor y cliente | Aceptada | Node 26 LTS en CI; TypeScript 7.0 (compilador nativo) desde el PR 4, con tipos y pruebas en verde |
 | 003 | PostgreSQL + JSONB con JSON Schema | Aceptada | PostgreSQL 18; Ajv para esquemas de usuario. Fase 1 usa SQL parametrizado con `pg`; Kysely se incorpora cuando las consultas dinámicas del motor (fase 2) lo justifiquen |
 | 004 | Multi-tenant con RLS | Aceptada | Rol `plataforma_app` sin BYPASSRLS creado en la migración base |
-| 005 | pg-boss + outbox | Propuesta | pg-boss 12 (Node ≥ 22.12) |
-| 006 | Eventos de dominio y concurrencia optimista | Propuesta | — |
+| 005 | pg-boss + outbox | Aceptada en parte | Outbox implementado (migración `eventos`, `app.reclamar_eventos` con `SKIP LOCKED`, consumidores idempotentes). pg-boss queda diferido: la tabla outbox basta como cola mientras no haya trabajos programados (fase 4+) |
+| 006 | Eventos de dominio y concurrencia optimista | Aceptada | If-Match/ETag en objetos; eventos `objeto.creado`/`objeto.actualizado` escritos en la misma transacción; deshacer como versión compensatoria |
 | 007 | Dinero decimal | Propuesta | `numeric` + decimal.js |
 | 008 | Fechas de negocio y UTC | Propuesta | — |
 | 009 | Motor de resolución de valores | Propuesta | — |

@@ -6,7 +6,10 @@ import { autorizar } from "../politicas/index.js";
 import { auditar } from "../plataforma/auditoria.js";
 import type { Pool } from "../plataforma/db.js";
 import { ErrorApp } from "../plataforma/errores.js";
-import { actualizarObjeto, crearObjeto, crearTipo, leerObjeto, leerTipo, listarObjetos, versionarTipo } from "./servicio.js";
+import { conIdempotencia } from "../plataforma/idempotencia.js";
+import {
+  actualizarObjeto, crearObjeto, crearTipo, deshacerUltimoCambio, leerObjeto, leerTipo, listarObjetos, versionarTipo,
+} from "./servicio.js";
 
 const P = "/api/v1/empresas/:empresaId";
 const UUID_PRUEBA = "00000000-0000-4000-8000-000000000001";
@@ -22,6 +25,7 @@ export const RUTAS_CATALOGO = [
   { metodo: "GET", url: `${P}/objetos/:objetoId`, params: { objetoId: UUID_PRUEBA } },
   { metodo: "PATCH", url: `${P}/objetos/:objetoId`, params: { objetoId: UUID_PRUEBA }, cuerpo: { atributos: {} }, cabeceras: { "if-match": '"1"' } },
   { metodo: "GET", url: `${P}/objetos/:objetoId/historial`, params: { objetoId: UUID_PRUEBA } },
+  { metodo: "POST", url: `${P}/objetos/:objetoId/deshacer`, params: { objetoId: UUID_PRUEBA }, cabeceras: { "if-match": '"2"' } },
   { metodo: "GET", url: `${P}/objetos/:objetoId/relaciones`, params: { objetoId: UUID_PRUEBA } },
 ] as const;
 
@@ -96,15 +100,32 @@ export function rutasCatalogo(app: FastifyInstance, pool: Pool) {
     });
   });
 
+  // Acepta Idempotency-Key: un reintento con la misma clave no crea un segundo registro (CORE-06).
   app.post<{ Params: Params }>(`${P}/tipos/:clave/objetos`, async (req, reply) => {
     const { atributos } = cuerpoObjeto.parse(req.body);
-    const objeto = await en(req, async (c, m) => {
+    const actorId = exigirActor(req).usuarioId;
+    const r = await en(req, async (c, m) => {
       await autorizar(c, m, "editar");
-      const o = await crearObjeto(c, { actorId: exigirActor(req).usuarioId, rol: m.rol, correlacion: req.id }, req.params.clave, atributos);
-      await auditar(c, { accion: "objeto.creado", objetivo: `objeto:${o.id}`, cambios: { tipo: o.tipo, campos: Object.keys(o.atributos) }, correlacion: req.id });
-      return o;
+      return conIdempotencia(c, req, actorId, 201, async () => {
+        const o = await crearObjeto(c, { actorId, rol: m.rol, correlacion: req.id }, req.params.clave, atributos);
+        await auditar(c, { accion: "objeto.creado", objetivo: `objeto:${o.id}`, cambios: { tipo: o.tipo, campos: Object.keys(o.atributos) }, correlacion: req.id });
+        return { objeto: o };
+      });
     });
-    return reply.code(201).header("etag", `"${objeto.version}"`).send({ objeto });
+    if (r.repetida) reply.header("idempotent-replayed", "true");
+    return reply.code(r.estado).header("etag", `"${r.cuerpo.objeto.version}"`).send(r.cuerpo);
+  });
+
+  // Deshacer el último cambio: crea una versión nueva igual a la anterior (no borra historia).
+  app.post<{ Params: Params }>(`${P}/objetos/:objetoId/deshacer`, async (req, reply) => {
+    const version = versionEsperada(req);
+    const r = await en(req, async (c, m) => {
+      await autorizar(c, m, "editar");
+      const d = await deshacerUltimoCambio(c, { actorId: exigirActor(req).usuarioId, rol: m.rol, correlacion: req.id }, req.params.objetoId, version);
+      await auditar(c, { accion: "objeto.deshecho", objetivo: `objeto:${d.objeto.id}`, cambios: { version: d.objeto.version }, correlacion: req.id });
+      return d;
+    });
+    return reply.header("etag", `"${r.objeto.version}"`).send(r);
   });
 
   app.get<{ Params: Params }>(`${P}/objetos/:objetoId`, async (req, reply) => {

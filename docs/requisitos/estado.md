@@ -36,3 +36,6 @@ Estados (06§1): **Cumplido**, **Parcial**, **Simulado**, **Bloqueado**, **Pendi
 | CORE.R06 | Cumplido (API) | `test/aceptacion/vistas.test.ts` (CORE-03): tabla, Kanban, calendario, Gantt, diagrama, formulario y documento con el mismo ID | Pantallas (fase 3) |
 | CORE.R11 | Parcial | `test/aceptacion/procesos.test.ts`: estados, transiciones, roles, actividad registrada | Disparadores y acciones automáticas (2h, fase 9) |
 | PROY.R03 | Parcial | `procesos.test.ts`: dependencias sin ciclos y sin cerrar con dependencia abierta | Retrasos y Gantt de proyecto (fase 6) |
+| CORE.R10 | Parcial | `test/aceptacion/eventos.test.ts`: evento en la misma transacción que el cambio, entrega sin efectos repetidos, reintento tras fallo, corte de cadenas profundas (T12) | Consumidores reales (reglas 2h, notificaciones, búsqueda) |
+| CORE.R14 | Parcial | `eventos.test.ts` (CORE-04): deshacer crea una versión nueva, conserva la historia y avisa de efectos externos irreversibles | Deshacer eliminaciones (2g) y lotes |
+| CORE-06 (criterio) | Cumplido (API) | `eventos.test.ts`: misma `Idempotency-Key` no duplica, ni en reintentos simultáneos; clave reutilizada con otro cuerpo → 422 | — |
