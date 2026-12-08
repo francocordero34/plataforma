@@ -15,6 +15,13 @@ const esquema = z.object({
   MFA_EMISOR: z.string().default("plataforma"),
   /** Clave (base64) para seudonimizar IDs en la telemetría. Obligatoria en producción. */
   TELEMETRIA_CLAVE_SEUDONIMO: z.string().optional(),
+  /**
+   * Proveedor de IA. Solo existe el simulado: conectar un modelo real requiere autorización
+   * expresa (CLAUDE.md, ADR-013) y se agregará como otra opción de esta lista.
+   */
+  IA_PROVEEDOR: z.enum(["simulado"]).default("simulado"),
+  /** Tiempo máximo de una petición de IA antes de degradar a la plantilla básica (técnico). */
+  IA_TIEMPO_MAXIMO_MS: z.coerce.number().int().positive().max(120000).default(15000),
 }).refine((c) => c.NODE_ENV !== "produccion" || Boolean(c.MFA_CLAVE_CIFRADO), {
   message: "MFA_CLAVE_CIFRADO es obligatoria en producción",
   path: ["MFA_CLAVE_CIFRADO"],

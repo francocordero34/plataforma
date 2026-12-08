@@ -17,7 +17,7 @@ El detalle de cada decisión está resumido en `docs/planificacion/02_registro_d
 | 010 | Entitlements atómicos y servicio de políticas | Aceptada | Servicio `src/politicas`; planes versionados en base con ajustes por empresa |
 | 011 | Modelo de permisos | Propuesta | — |
 | 012 | Auditoría append-only con hash | Aceptada | Implementada en la migración `mfa_auditoria` |
-| 013 | Pasarela de IA | Propuesta | Proveedor simulado en dev/test |
+| 013 | Pasarela de IA | Aceptada | `src/ia/pasarela.ts`: proveedor intercambiable, salida validada, tiempo máximo, presupuesto y registro sin contenido. Solo existe el proveedor simulado (`IA_PROVEEDOR=simulado`); uno real requiere autorización |
 | 014 | Conectores y SII simulado | Propuesta | — |
 | 015 | Consola interna separada | Propuesta | — |
 | 016 | Almacenamiento S3 | Propuesta | SeaweedFS (Apache-2.0) en desarrollo; MinIO descartado (AGPL, sin mantenimiento comunitario) |

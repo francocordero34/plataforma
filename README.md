@@ -31,7 +31,8 @@ npm install
 export $(grep -v '^#' .env | xargs)
 npm run migrate -- up
 npm test
-npm run dev                   # http://localhost:3000/api/v1/salud
+npm run dev                   # API en http://localhost:3000/api/v1/salud
+npm run dev:web               # web en http://localhost:5173 (en otra terminal)
 ```
 
 ## Reglas de trabajo
