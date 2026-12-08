@@ -1,11 +1,14 @@
-import { useEffect } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { api, ErrorApi, type Yo } from "./api";
 import { Cargando, MensajeError } from "./componentes/basicos";
 import { Marco, SECCIONES } from "./componentes/Marco";
 import { navegar, rutaDeEmpresa, useRuta } from "./navegacion";
 import { Acceso } from "./pantallas/Acceso";
 import { Configuracion } from "./pantallas/Configuracion";
+import { Espacio } from "./pantallas/Espacio";
 import { Espacios } from "./pantallas/Espacios";
+import { NuevoEspacio } from "./pantallas/NuevoEspacio";
+import { PanelContexto } from "./panel";
 import { Inicio } from "./pantallas/Inicio";
 import { NuevaEmpresa } from "./pantallas/NuevaEmpresa";
 import { Proximamente } from "./pantallas/Proximamente";
@@ -13,6 +16,8 @@ import { useCarga } from "./useCarga";
 
 export function App() {
   const ruta = useRuta();
+  const [panel, setPanel] = useState<ReactNode>(null);
+  useEffect(() => setPanel(null), [ruta]);
   const yo = useCarga(
     () => api<Yo>("GET", "/yo").catch((e) => { if (e instanceof ErrorApi && e.estado === 401) return null; throw e; }),
     [],
@@ -56,9 +61,14 @@ export function App() {
   };
 
   return (
-    <Marco empresa={empresa} empresas={datos.empresas} seccion={seccion.clave} alSalir={salir}>
+    <PanelContexto.Provider value={setPanel}>
+    <Marco empresa={empresa} empresas={datos.empresas} seccion={seccion.clave} alSalir={salir} panel={panel}>
       {seccion.clave === "inicio" && <Inicio empresaId={empresa.empresaId} nombre={datos.usuario.nombre ?? empresa.nombre} />}
-      {seccion.clave === "espacios" && <Espacios empresaId={empresa.empresaId} />}
+      {seccion.clave === "espacios" && !enEmpresa?.resto && <Espacios empresaId={empresa.empresaId} />}
+      {seccion.clave === "espacios" && enEmpresa?.resto === "nuevo" && <NuevoEspacio empresaId={empresa.empresaId} />}
+      {seccion.clave === "espacios" && enEmpresa?.resto && enEmpresa.resto !== "nuevo" && (
+        <Espacio key={enEmpresa.resto} empresaId={empresa.empresaId} clave={enEmpresa.resto} />
+      )}
       {seccion.clave === "informacion" && (
         <Proximamente titulo="Información" descripcion="Aquí verás indicadores y reportes de tu negocio, con acceso al origen de cada valor." />
       )}
@@ -67,5 +77,6 @@ export function App() {
       )}
       {seccion.clave === "configuracion" && <Configuracion empresa={empresa} />}
     </Marco>
+    </PanelContexto.Provider>
   );
 }

@@ -28,12 +28,12 @@ Estados (06§1): **Cumplido**, **Parcial**, **Simulado**, **Bloqueado**, **Pendi
 | SII.R16 | Parcial | FREE nunca obtiene `f29.presentacion`, ni por ajuste | Bloqueo en UI/API/IA cuando existan (fase 8) |
 | OPS.R10 | Parcial | `test/seguridad/telemetria.test.ts` (OPS-03): seudónimos, plantillas de ruta, sin contenido | Sesiones por inactividad, exclusión de bots, retención (DP-15) |
 | CORE.R03 | Parcial | Tablas `tipo_objeto`, `tipo_objeto_version`, `objeto`, `relacion`, `objeto_historial` | Vistas, procesos, recursos, reglas, documentos (resto de fase 2) |
-| CORE.R04 | Cumplido (API) | `test/aceptacion/objetos.test.ts`, `vistas.test.ts` (CORE-03): tipos, validaciones, obligatorios, referencias, predeterminados | Editor visual (fase 3) |
+| CORE.R04 | Cumplido (API y web) | `test/aceptacion/objetos.test.ts`, `vistas.test.ts` (CORE-03); `apps/web/test/espacio.test.tsx`: editor sin código de espacios y campos | Más tipos de campo en el editor (fase 3+) |
 | CORE.R05 | Cumplido (API) | `objetos.test.ts`: JSON Schema versionado por tipo; cambios incompatibles rechazados | Migraciones explícitas de datos (cuando haga falta) |
 | CORE.R07 | Cumplido (API) | `objetos.test.ts`, `procesos.test.ts`, `test/aceptacion/papelera.test.ts`: referencias validadas, eliminar bloqueado si otro registro activo lo usa, restaurar bloqueado si rompería una referencia, sujeto al plan | — |
 | CORE.R08 | Cumplido (API) | `objetos.test.ts` (floats rechazados), `test/aceptacion/dinero-recursos.test.ts`: tipo de cambio con fecha, fuente, moneda original y de reporte; redondeo explícito por moneda ISO 4217 y configurable; no se suman monedas sin conversión registrada | Pantallas (fase 3) |
 | PLAN.R07 | Cumplido | `objetos.test.ts`: FREE crea 25 tipos sin límite artificial | — |
-| CORE.R06 | Cumplido (API) | `test/aceptacion/vistas.test.ts` (CORE-03): tabla, Kanban, calendario, Gantt, diagrama, formulario y documento con el mismo ID | Pantallas (fase 3) |
+| CORE.R06 | Cumplido (API); Parcial (web) | `test/aceptacion/vistas.test.ts` (CORE-03); `apps/web/test/espacio.test.tsx`: tabla, Kanban y formulario en pantalla sobre el mismo registro | Pantallas de calendario, Gantt, diagrama y documento |
 | CORE.R11 | Parcial | `test/aceptacion/procesos.test.ts`: estados, transiciones, roles, actividad registrada | Disparadores y acciones automáticas (2h, fase 9) |
 | PROY.R03 | Parcial | `procesos.test.ts`: dependencias sin ciclos y sin cerrar con dependencia abierta | Retrasos y Gantt de proyecto (fase 6) |
 | CORE.R10 | Parcial | `test/aceptacion/eventos.test.ts`: evento en la misma transacción que el cambio, entrega sin efectos repetidos, reintento tras fallo, corte de cadenas profundas (T12) | Consumidores reales (reglas 2h, notificaciones, búsqueda) |

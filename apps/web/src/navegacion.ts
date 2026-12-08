@@ -17,8 +17,8 @@ export function useRuta(): string {
   return ruta;
 }
 
-/** "/e/:empresaId/seccion" → { empresaId, seccion }. */
-export function rutaDeEmpresa(ruta: string): { empresaId: string; seccion: string } | null {
-  const m = /^\/e\/([0-9a-f-]{36})(?:\/([a-z]+))?\/?$/.exec(ruta);
-  return m ? { empresaId: m[1]!, seccion: m[2] ?? "inicio" } : null;
+/** "/e/:empresaId/seccion/resto" → { empresaId, seccion, resto }. */
+export function rutaDeEmpresa(ruta: string): { empresaId: string; seccion: string; resto: string | null } | null {
+  const m = /^\/e\/([0-9a-f-]{36})(?:\/([a-z]+)(?:\/([a-z0-9_]+))?)?\/?$/.exec(ruta);
+  return m ? { empresaId: m[1]!, seccion: m[2] ?? "inicio", resto: m[3] ?? null } : null;
 }
