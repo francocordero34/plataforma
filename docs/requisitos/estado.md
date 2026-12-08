@@ -19,7 +19,7 @@ Estados (06§1): **Cumplido**, **Parcial**, **Simulado**, **Bloqueado**, **Pendi
 | PLAN.R02 | Parcial | Entitlements atómicos en `plan_version`; PRO/FULL sin codificar | Planes pagados (DP-02) |
 | PLAN.R04 | Parcial | `test/unidad/politicas.test.ts` (PLAN-01) | Aplicarlo en cada función a medida que exista (importar, exportar, etc.) |
 | PLAN.R05 | Parcial | Entitlement `cotizacion.pdf` permitido en FREE | Generación de PDF (fase 4) |
-| PLAN.R06 | Parcial | `eliminar` negado en FREE en el servicio de políticas | Aplicarlo en reglas, IA e importaciones |
+| PLAN.R06 | Parcial | `eliminar` negado en FREE en el servicio de políticas; `papelera.test.ts`: FREE no envía a la papelera | Aplicarlo en reglas, IA e importaciones |
 | PLAN.R08 | Parcial | `plan-free.test.ts`: FREE vencido → consulta (PLAN-02) | Avisos previos y política de conservación (DP-05, fase 10) |
 | PLAN.R14 | Parcial | Parámetros por plan/versión y ajustes por empresa con vigencia, motivo y aprobación | UI de consola (fase 10) |
 | PLAN.R15 | Parcial | `plan-free.test.ts`: consumo idempotente | Alertas y cobro (fase 10) |
@@ -30,7 +30,7 @@ Estados (06§1): **Cumplido**, **Parcial**, **Simulado**, **Bloqueado**, **Pendi
 | CORE.R03 | Parcial | Tablas `tipo_objeto`, `tipo_objeto_version`, `objeto`, `relacion`, `objeto_historial` | Vistas, procesos, recursos, reglas, documentos (resto de fase 2) |
 | CORE.R04 | Cumplido (API) | `test/aceptacion/objetos.test.ts`, `vistas.test.ts` (CORE-03): tipos, validaciones, obligatorios, referencias, predeterminados | Editor visual (fase 3) |
 | CORE.R05 | Cumplido (API) | `objetos.test.ts`: JSON Schema versionado por tipo; cambios incompatibles rechazados | Migraciones explícitas de datos (cuando haga falta) |
-| CORE.R07 | Parcial | `objetos.test.ts`: referencias validadas y relaciones navegables | Desactivar/eliminar sin romper referencias (2g) |
+| CORE.R07 | Cumplido (API) | `objetos.test.ts`, `procesos.test.ts`, `test/aceptacion/papelera.test.ts`: referencias validadas, eliminar bloqueado si otro registro activo lo usa, restaurar bloqueado si rompería una referencia, sujeto al plan | — |
 | CORE.R08 | Cumplido (API) | `objetos.test.ts` (floats rechazados), `test/aceptacion/dinero-recursos.test.ts`: tipo de cambio con fecha, fuente, moneda original y de reporte; redondeo explícito por moneda ISO 4217 y configurable; no se suman monedas sin conversión registrada | Pantallas (fase 3) |
 | PLAN.R07 | Cumplido | `objetos.test.ts`: FREE crea 25 tipos sin límite artificial | — |
 | CORE.R06 | Cumplido (API) | `test/aceptacion/vistas.test.ts` (CORE-03): tabla, Kanban, calendario, Gantt, diagrama, formulario y documento con el mismo ID | Pantallas (fase 3) |
@@ -44,3 +44,4 @@ Estados (06§1): **Cumplido**, **Parcial**, **Simulado**, **Bloqueado**, **Pendi
 | CORE.R19 | Parcial | `resolucion.test.ts`: la resolución entrega la instantánea (valor, moneda, regla aplicada, actor, fecha) y no toca fichas | Guardarla al finalizar documentos (fase 4) |
 | CORE.R09 | Parcial | CLP y America/Santiago como valores iniciales de la empresa; `dinero-recursos.test.ts`: fecha de negocio separada del registro UTC | Cambiar moneda y zona desde configuración (fase 3) |
 | PROY.R04 | Parcial | `dinero-recursos.test.ts`: recursos (persona, material, equipo, servicio), unidad, costo unitario, uso planificado y real imputado a cualquier registro, costo congelado al registrar | Asignaciones, horas, presupuestos y costeo ABC (fase 6) |
+| CORE.R15 | Parcial | `papelera.test.ts`: papelera recuperable con historial, solo con permiso de eliminar; sin ruta de eliminación definitiva | Eliminación definitiva y vaciado de papelera cuando se definan política y retención (DP-05, DP-16) |

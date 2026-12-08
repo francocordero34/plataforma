@@ -312,3 +312,78 @@ export async function listarObjetos(c: Cliente, clave: string, limite: number, d
   );
   return { objetos: r.rows, siguiente: r.rows.length === limite ? r.rows.at(-1)?.id : undefined };
 }
+
+/**
+ * Envía un objeto a la papelera (borrado lógico recuperable, CORE.R15). No rompe referencias: si otro
+ * registro activo o una regla de valor activa apunta a este, se rechaza y se dice cuántos son.
+ */
+export async function enviarAPapelera(c: Cliente, ctx: ContextoAccion, id: string, versionActual: number) {
+  const actual = await leerObjeto(c, id);
+  if (actual.version !== versionActual) {
+    throw new ErrorApp(409, "version_desactualizada", "Alguien más modificó este registro. Recarga para ver los cambios.");
+  }
+  const refs = await c.query<{ registros: number; reglas: number }>(
+    `SELECT (SELECT count(*)::int FROM app.relacion r JOIN app.objeto o ON o.id = r.origen_id
+              WHERE r.destino_id = $1 AND o.eliminado_en IS NULL AND o.id <> $1) AS registros,
+            (SELECT count(*)::int FROM app.regla_valor WHERE activa AND (cliente_id = $1 OR producto_id = $1)) AS reglas`,
+    [actual.id],
+  );
+  const { registros, reglas } = refs.rows[0]!;
+  if (registros || reglas) {
+    const partes = [registros && `${registros} registro(s)`, reglas && `${reglas} regla(s) de valor`].filter(Boolean).join(" y ");
+    throw new ErrorApp(409, "tiene_referencias", `No se puede enviar a la papelera: lo usan ${partes}. Quita esas referencias primero.`);
+  }
+  await c.query(
+    `UPDATE app.objeto SET eliminado_en = now(), eliminado_por = $2, version = version + 1, actualizado_en = now() WHERE id = $1`,
+    [actual.id, ctx.actorId],
+  );
+  await c.query(
+    `INSERT INTO app.objeto_historial (tenant_id, objeto_id, version, esquema_version, atributos, eliminado, causa, actor_id, correlacion)
+     VALUES (app.tenant_actual(), $1, $2, $3, $4, true, 'eliminar', $5, $6)`,
+    [actual.id, actual.version + 1, actual.esquemaVersion, JSON.stringify(actual.atributos), ctx.actorId, ctx.correlacion],
+  );
+  await publicarEvento(c, {
+    tipo: "objeto.eliminado", agregadoId: actual.id, payload: { tipo: actual.tipo, version: actual.version + 1 },
+    correlacion: ctx.correlacion, profundidad: ctx.profundidad ?? 0,
+  });
+  return { id: actual.id, version: actual.version + 1 };
+}
+
+/** Recupera un objeto de la papelera, si las referencias que tiene siguen apuntando a registros activos. */
+export async function restaurarDePapelera(c: Cliente, ctx: ContextoAccion, id: string) {
+  const r = await c.query<{ id: string; version: number; esquema_version: number; atributos: unknown; tipo: string }>(
+    `SELECT o.id, o.version, o.esquema_version, o.atributos, t.clave AS tipo FROM app.objeto o JOIN app.tipo_objeto t ON t.id = o.tipo_objeto_id
+      WHERE o.id::text = $1 AND o.eliminado_en IS NOT NULL FOR UPDATE OF o`,
+    [id],
+  );
+  const o = r.rows[0];
+  if (!o) throw noEncontrado();
+  const rotas = await c.query<{ n: number }>(
+    `SELECT count(*)::int AS n FROM app.relacion r JOIN app.objeto d ON d.id = r.destino_id
+      WHERE r.origen_id = $1 AND d.eliminado_en IS NOT NULL`,
+    [o.id],
+  );
+  if (rotas.rows[0]!.n) {
+    throw new ErrorApp(409, "referencias_en_papelera", "Este registro apunta a otros que están en la papelera. Restáuralos primero.");
+  }
+  await c.query(
+    `UPDATE app.objeto SET eliminado_en = NULL, eliminado_por = NULL, version = version + 1, actualizado_en = now() WHERE id = $1`,
+    [o.id],
+  );
+  await guardarHistorial(c, { id: o.id, version: o.version + 1, esquemaVersion: o.esquema_version, atributos: o.atributos }, "restaurar", ctx.actorId, ctx.correlacion);
+  await publicarEvento(c, {
+    tipo: "objeto.restaurado", agregadoId: o.id, payload: { tipo: o.tipo, version: o.version + 1 },
+    correlacion: ctx.correlacion, profundidad: ctx.profundidad ?? 0,
+  });
+  return leerObjeto(c, o.id);
+}
+
+export async function listarPapelera(c: Cliente, limite: number) {
+  const r = await c.query(
+    `SELECT ${COLUMNAS_OBJETO}, o.eliminado_en AS "eliminadoEn", o.eliminado_por AS "eliminadoPor"
+       FROM app.objeto o JOIN app.tipo_objeto t ON t.id = o.tipo_objeto_id
+      WHERE o.eliminado_en IS NOT NULL ORDER BY o.eliminado_en DESC LIMIT $1`,
+    [limite],
+  );
+  return r.rows;
+}

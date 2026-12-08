@@ -8,7 +8,8 @@ import type { Pool } from "../plataforma/db.js";
 import { ErrorApp } from "../plataforma/errores.js";
 import { conIdempotencia } from "../plataforma/idempotencia.js";
 import {
-  actualizarObjeto, crearObjeto, crearTipo, deshacerUltimoCambio, leerObjeto, leerTipo, listarObjetos, versionarTipo,
+  actualizarObjeto, crearObjeto, crearTipo, deshacerUltimoCambio, enviarAPapelera, leerObjeto, leerTipo, listarObjetos, listarPapelera,
+  restaurarDePapelera, versionarTipo,
 } from "./servicio.js";
 
 const P = "/api/v1/empresas/:empresaId";
@@ -27,6 +28,9 @@ export const RUTAS_CATALOGO = [
   { metodo: "GET", url: `${P}/objetos/:objetoId/historial`, params: { objetoId: UUID_PRUEBA } },
   { metodo: "POST", url: `${P}/objetos/:objetoId/deshacer`, params: { objetoId: UUID_PRUEBA }, cabeceras: { "if-match": '"2"' } },
   { metodo: "GET", url: `${P}/objetos/:objetoId/relaciones`, params: { objetoId: UUID_PRUEBA } },
+  { metodo: "POST", url: `${P}/objetos/:objetoId/papelera`, params: { objetoId: UUID_PRUEBA }, cabeceras: { "if-match": '"1"' } },
+  { metodo: "POST", url: `${P}/objetos/:objetoId/restaurar`, params: { objetoId: UUID_PRUEBA } },
+  { metodo: "GET", url: `${P}/papelera` },
 ] as const;
 
 const cuerpoTipo = z.object({
@@ -127,6 +131,34 @@ export function rutasCatalogo(app: FastifyInstance, pool: Pool) {
     });
     return reply.header("etag", `"${r.objeto.version}"`).send(r);
   });
+
+  // Papelera (CORE.R15): enviar y restaurar exigen el permiso «eliminar», que FREE no tiene (PLAN.R06).
+  app.post<{ Params: Params }>(`${P}/objetos/:objetoId/papelera`, async (req) => {
+    const version = versionEsperada(req);
+    return en(req, async (c, m) => {
+      await autorizar(c, m, "eliminar");
+      const r = await enviarAPapelera(c, { actorId: exigirActor(req).usuarioId, rol: m.rol, correlacion: req.id }, req.params.objetoId, version);
+      await auditar(c, { accion: "objeto.a_papelera", objetivo: `objeto:${r.id}`, cambios: { version: r.version }, correlacion: req.id });
+      return { papelera: r };
+    });
+  });
+
+  app.post<{ Params: Params }>(`${P}/objetos/:objetoId/restaurar`, async (req, reply) => {
+    const objeto = await en(req, async (c, m) => {
+      await autorizar(c, m, "eliminar");
+      const o = await restaurarDePapelera(c, { actorId: exigirActor(req).usuarioId, rol: m.rol, correlacion: req.id }, req.params.objetoId);
+      await auditar(c, { accion: "objeto.restaurado", objetivo: `objeto:${o.id}`, cambios: { version: o.version }, correlacion: req.id });
+      return o;
+    });
+    return reply.header("etag", `"${objeto.version}"`).send({ objeto });
+  });
+
+  app.get<{ Params: Params }>(`${P}/papelera`, (req) =>
+    en(req, async (c, m) => {
+      await autorizar(c, m, "ver");
+      return { objetos: await listarPapelera(c, 200) };
+    }),
+  );
 
   app.get<{ Params: Params }>(`${P}/objetos/:objetoId`, async (req, reply) => {
     const objeto = await en(req, async (c, m) => {
