@@ -31,7 +31,7 @@ Estados (06§1): **Cumplido**, **Parcial**, **Simulado**, **Bloqueado**, **Pendi
 | CORE.R04 | Cumplido (API) | `test/aceptacion/objetos.test.ts`, `vistas.test.ts` (CORE-03): tipos, validaciones, obligatorios, referencias, predeterminados | Editor visual (fase 3) |
 | CORE.R05 | Cumplido (API) | `objetos.test.ts`: JSON Schema versionado por tipo; cambios incompatibles rechazados | Migraciones explícitas de datos (cuando haga falta) |
 | CORE.R07 | Parcial | `objetos.test.ts`: referencias validadas y relaciones navegables | Desactivar/eliminar sin romper referencias (2g) |
-| CORE.R08 | Parcial | Campos `numero` y `dinero` como texto decimal con moneda ISO; floats rechazados | Conversión y redondeo (2f) |
+| CORE.R08 | Cumplido (API) | `objetos.test.ts` (floats rechazados), `test/aceptacion/dinero-recursos.test.ts`: tipo de cambio con fecha, fuente, moneda original y de reporte; redondeo explícito por moneda ISO 4217 y configurable; no se suman monedas sin conversión registrada | Pantallas (fase 3) |
 | PLAN.R07 | Cumplido | `objetos.test.ts`: FREE crea 25 tipos sin límite artificial | — |
 | CORE.R06 | Cumplido (API) | `test/aceptacion/vistas.test.ts` (CORE-03): tabla, Kanban, calendario, Gantt, diagrama, formulario y documento con el mismo ID | Pantallas (fase 3) |
 | CORE.R11 | Parcial | `test/aceptacion/procesos.test.ts`: estados, transiciones, roles, actividad registrada | Disparadores y acciones automáticas (2h, fase 9) |
@@ -42,3 +42,5 @@ Estados (06§1): **Cumplido**, **Parcial**, **Simulado**, **Bloqueado**, **Pendi
 | CORE.R17 | Cumplido (API) | `test/aceptacion/resolucion.test.ts`, `test/unidad/resolucion.test.ts` (CORE-05): cinco niveles, PRO 85 / FREE 90, manual 120 y 60 prevalecen, fichas intactas | Uso en cotizaciones y ventas (fase 4) |
 | CORE.R18 | Parcial | `resolucion.test.ts`: prioridad explícita, conflicto ambiguo rechazado al publicar, origen y versión, restaurar al automático, cero manual ≠ sin valor | Recalcular derivados (cantidades, totales, impuestos) junto con los documentos (fase 4) |
 | CORE.R19 | Parcial | `resolucion.test.ts`: la resolución entrega la instantánea (valor, moneda, regla aplicada, actor, fecha) y no toca fichas | Guardarla al finalizar documentos (fase 4) |
+| CORE.R09 | Parcial | CLP y America/Santiago como valores iniciales de la empresa; `dinero-recursos.test.ts`: fecha de negocio separada del registro UTC | Cambiar moneda y zona desde configuración (fase 3) |
+| PROY.R05 | Parcial | `dinero-recursos.test.ts`: recursos (persona, material, equipo, servicio), unidad, costo unitario, uso planificado y real imputado a cualquier registro, costo congelado al registrar | Horas, presupuestos, rentabilidad y costeo ABC (fase 6) |

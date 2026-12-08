@@ -68,6 +68,7 @@ Se construyen como parámetros o puntos de extensión. Ninguna bloquea el inicio
 | DP-15 | Telemetría | Retención, definición de sesión, métricas, ventanas de alerta | Valores técnicos sugeridos (30 min, 60 días) como parámetros | Nada |
 | DP-16 | Reglas y roles | Herencia por campo, desempate interno, papelera, ámbitos de administración y exportación | ADR-011 y papelera reversibles | Nada |
 | DP-17 | Asistente de código y repositorio | Dónde vive el repositorio privado y condiciones de privacidad del asistente de código (01§5) | — | **Inicio de la fase 0 (repositorio)** |
+| DP-18 | Redondeo monetario | Modo de redondeo (mitad hacia arriba, al par o truncar) y si se redondea por línea o sobre el total | Por línea, a los decimales ISO 4217, `mitad_arriba` configurable por empresa (2f) | Nada |
 
 ---
 
