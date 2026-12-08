@@ -13,7 +13,7 @@ Estados (06§1): **Cumplido**, **Parcial**, **Simulado**, **Bloqueado**, **Pendi
 | SEC.R04 | Cumplido para las tablas actuales | `test/seguridad/acceso-cruzado.test.ts` (RLS) | Cada tabla nueva |
 | SEC.R05 | Cumplido para las rutas actuales | Suite `acceso-cruzado` recorre toda ruta con `:empresaId` | Cada ruta nueva |
 | SEC.R06 | Parcial | `revocacion.test.ts`: sesión, todas las sesiones, membresía | Archivos, trabajos, búsqueda, IA |
-| SEC.R08 | Parcial | Rate limit en registro e inicio de sesión | Límites en enlaces públicos (fase 4) |
+| SEC.R08 | Parcial | Rate limit en registro e inicio de sesión y en los endpoints públicos de cotización (`comercial.test.ts`, SEC-04) | Límites de payload por ruta y revisión con un proxy delante (despliegue) |
 | SEC.R09 | Parcial | Redacción de cookies y claves en logs | Revisión con telemetría (1f) |
 | PLAN.R01 | Cumplido (API) | `plan-free.test.ts`: 6 meses calendario, máximo 2 usuarios, sin pago | — |
 | PLAN.R02 | Parcial | Entitlements atómicos en `plan_version`; PRO/FULL sin codificar | Planes pagados (DP-02) |
@@ -57,3 +57,15 @@ Estados (06§1): **Cumplido**, **Parcial**, **Simulado**, **Bloqueado**, **Pendi
 | CORE.R24 | Parcial | `onboarding.test.tsx`: tras crear la empresa, el asistente pregunta qué gestionar y propone espacios con objetos y vistas | Datos de ejemplo claramente separados |
 | CORE.R25 | Parcial | `onboarding.test.tsx`: progreso por pasos reales, mensaje «¡Ve por un café o al baño, estamos preparando la casa!», reintento sin duplicados; `ia.test.ts`: plantilla básica ante fallo. Recorrido completo en navegador real medido en 1 s (objetivo ≤ 10 min) | Medición automática del tiempo en una prueba de extremo a extremo en CI |
 | CORE.R26 | Parcial | `onboarding.test.tsx`: se puede saltar el asistente; todo lo creado se edita sin código | Recorrido guiado de próximos pasos |
+| COM.R01 | Cumplido (API y pantallas) | `comercial.test.ts`: tipo Clientes con identificación opcional, contacto, condiciones de pago y moneda; campos libres; relación con cotizaciones, ventas, cobros y saldo (`/clientes/:id/comercial`); historial de la ficha | Reglas por cliente ya existen (CORE.R17); proyectos completos en fase 6 |
+| COM.R02 | Cumplido (API) | `comercial.test.ts`: Productos y servicios con precio, costo, moneda, campos adicionales e historial; cambiar la ficha no altera una cotización emitida | Pantalla propia del catálogo (hoy se usa el espacio genérico) |
+| COM.R03 | Parcial | `comercial.test.ts`: Oportunidades con etapas editables, responsable, fecha, valor esperado, vistas tabla/Kanban del catálogo y tasa de conversión ganadas/cerradas | Métricas de tiempo por etapa y responsables como usuarios (fase 10) |
+| COM.R04 | Cumplido, impuestos configurables (DC) | `comercial.test.ts`, `test/unidad/comercial.test.ts`: líneas desde catálogo o manuales, precio resuelto con origen, descuentos, impuestos definidos por la empresa, vigencia, términos y plantilla (título, color, nota) | Qué impuestos aplican por defecto: decisión pendiente |
+| COM.R05 | Cumplido, marca pendiente (DC) | `comercial.test.ts` (PDF real en FREE), `test/unidad/comercial.test.ts` (escape, marca solo si está configurada) | Nombre de la marca (DP-01) |
+| COM.R06 | Cumplido | `comercial.test.ts`: enlace exclusivo de una versión, sin costos ni IDs internos, revocable, con vencimiento; aceptación o rechazo sin cuenta, una sola vez, ligada a la huella; evidencias mínimas; versión emitida inmutable (también en la base) | — |
+| COM.R07 | Cumplido (sin DTE) | `comercial.test.ts`: venta y proyecto idempotentes ante reentrega del evento, ingreso esperado, `factura.solicitada` interno sin efecto tributario | Emisión de factura: fuera del MVP |
+| COM.R08 | Cumplido | `comercial.test.ts`: ventas manuales, vencimiento, cobros parciales idempotentes, saldo, tope en el saldo, anulación con motivo; venta ≠ pago | — |
+| COM.R09 | Parcial | `comercial.test.ts`: margen estimado (costos de la ficha) y real (costos reales del proyecto); indicadores por cliente, producto, proyecto, mes y estado de pago, con conversión de moneda verificable | Período/proyecto más finos y exportación (fase 5) |
+| SEC.R13 | Cumplido para cotizaciones | `comercial.test.ts` (SEC-04): token de 256 bits guardado como hash, alcance de una versión, revocación, vencimiento, respuestas idénticas para enlaces inválidos | Otros enlaces públicos cuando existan |
+| PLAN.R05 | Cumplido | `comercial.test.ts` (PLAN-01): una empresa FREE genera el PDF individual | Envío por correo: no hay correo real (se comparte el enlace) |
+| CORE.R19 | Cumplido para cotizaciones | `comercial.test.ts`: instantánea con valor, moneda, origen, reglas, actor y fecha; un *trigger* bloquea cambios en versiones emitidas | Otros documentos cuando existan |

@@ -119,7 +119,7 @@ legend { font-weight: 600; padding: 0 0.25rem; }
 .casilla label { font-weight: 400; }
 .dinero { display: flex; gap: 0.5rem; }
 .dinero input { flex: 1; min-width: 0; }
-.fila-campo { display: grid; grid-template-columns: 2fr 1.5fr 2fr auto auto; gap: 0.75rem; align-items: end; padding-bottom: 0.75rem; border-bottom: 1px solid var(--borde); }
+.fila-campo { display: grid; grid-template-columns: 2fr 1.5fr 2fr auto auto; gap: 0.75rem; align-items: start; padding-bottom: 0.75rem; border-bottom: 1px solid var(--borde); }
 .editor-espacio { max-width: 60rem; }
 .panel { min-width: 0; overflow-y: auto; max-height: 100vh; position: sticky; top: 0; }
 .panel input:not([type="checkbox"]):not([type="radio"]), .panel select { width: 100%; min-width: 0; }
@@ -138,3 +138,24 @@ legend { font-weight: 600; padding: 0 0.25rem; }
 .propuesta { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
 .destacado { font-size: 1.15rem; font-weight: 600; color: var(--azul-oscuro); }
 textarea { width: 100%; resize: vertical; }
+
+/* Fase 4: comercial */
+.destacada { border-color: var(--azul); }
+.linea-cotizacion { display: grid; grid-template-columns: 2fr 2fr 1fr 1.3fr 1.6fr 1.3fr auto; gap: 0.75rem; align-items: start; padding-bottom: 0.75rem; border-bottom: 1px solid var(--borde); }
+.editor-cotizacion { max-width: 72rem; }
+.editor-cotizacion > .campo, .editor-cotizacion > .casilla { max-width: 32rem; }
+tfoot th { text-align: right; color: var(--texto); }
+tfoot tr.total th, tfoot tr.total td { font-weight: 700; border-top: 2px solid var(--azul); }
+.cifras { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 1rem; margin: 0 0 1rem; }
+.cifras div { background: var(--blanco); border: 1px solid var(--borde); border-radius: var(--radio); padding: 0.75rem 1rem; }
+.cifras dt { color: var(--texto-suave); font-size: 0.85rem; }
+.cifras dd { margin: 0.25rem 0 0; font-size: 1.2rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.interno { border-style: dashed; }
+.texto-largo { white-space: pre-wrap; }
+.enlace-nuevo { display: flex; gap: 0.75rem; align-items: end; flex-wrap: wrap; }
+.enlace-nuevo .campo { flex: 1; min-width: 18rem; }
+.selector-version { max-width: 20rem; margin-bottom: 1rem; }
+.filtros { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.publica { max-width: 60rem; margin: 2rem auto; padding: 0 1.5rem; }
+@media (max-width: 70rem) { .linea-cotizacion { grid-template-columns: 1fr 1fr 1fr; } }
+th.numero { text-align: right; }

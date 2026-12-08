@@ -28,6 +28,7 @@ Requisitos: Node.js ≥ 22.12 y Docker.
 cp .env.example .env
 docker compose up -d          # PostgreSQL 18 y almacenamiento S3 local
 npm install
+npx playwright-core install chromium   # navegador para los PDF de cotización (una vez)
 export $(grep -v '^#' .env | xargs)
 npm run migrate -- up
 npm test

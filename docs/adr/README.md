@@ -9,11 +9,11 @@ El detalle de cada decisión está resumido en `docs/planificacion/02_registro_d
 | 002 | TypeScript en servidor y cliente | Aceptada | Node 26 LTS en CI; TypeScript 7.0 (compilador nativo) desde el PR 4, con tipos y pruebas en verde |
 | 003 | PostgreSQL + JSONB con JSON Schema | Aceptada | PostgreSQL 18; Ajv para esquemas de usuario. Fase 1 usa SQL parametrizado con `pg`; Kysely se incorpora cuando las consultas dinámicas del motor (fase 2) lo justifiquen |
 | 004 | Multi-tenant con RLS | Aceptada | Rol `plataforma_app` sin BYPASSRLS creado en la migración base |
-| 005 | pg-boss + outbox | Aceptada en parte | Outbox implementado (migración `eventos`, `app.reclamar_eventos` con `SKIP LOCKED`, consumidores idempotentes). pg-boss queda diferido: la tabla outbox basta como cola mientras no haya trabajos programados (fase 4+) |
+| 005 | pg-boss + outbox | Aceptada en parte | Outbox implementado (migración `eventos`, `app.reclamar_eventos` con `SKIP LOCKED`, consumidores idempotentes). pg-boss queda diferido: la tabla outbox basta como cola mientras no haya trabajos programados. Desde la fase 4 el servidor entrega el outbox con un publicador periódico (`OUTBOX_INTERVALO_MS`) |
 | 006 | Eventos de dominio y concurrencia optimista | Aceptada | If-Match/ETag en objetos; eventos `objeto.creado`/`objeto.actualizado` escritos en la misma transacción; deshacer como versión compensatoria |
-| 007 | Dinero decimal | Propuesta | `numeric` + decimal.js |
+| 007 | Dinero decimal | Aceptada | `numeric` + decimal.js (`src/plataforma/dinero.ts`); cotizaciones, ventas y cobros sin floats |
 | 008 | Fechas de negocio y UTC | Propuesta | — |
-| 009 | Motor de resolución de valores | Aceptada | Función pura `src/resolucion/motor.ts`; reglas en `app.regla_valor` (niveles pro, cliente, general); el nivel producto es la ficha. Valores absolutos por ahora; descuentos y fórmulas se evalúan cuando lleguen las cotizaciones (fase 4) |
+| 009 | Motor de resolución de valores | Aceptada | Función pura `src/resolucion/motor.ts`; reglas en `app.regla_valor` (niveles pro, cliente, general); el nivel producto es la ficha. Las cotizaciones (fase 4) usan `resolverCampo` para el precio de cada línea; descuentos e impuestos se aplican después, en `src/comercial/calculo.ts` |
 | 010 | Entitlements atómicos y servicio de políticas | Aceptada | Servicio `src/politicas`; planes versionados en base con ajustes por empresa |
 | 011 | Modelo de permisos | Propuesta | — |
 | 012 | Auditoría append-only con hash | Aceptada | Implementada en la migración `mfa_auditoria` |
@@ -25,5 +25,6 @@ El detalle de cada decisión está resumido en `docs/planificacion/02_registro_d
 | 018 | CI y entornos | Aceptada | Workflow `.github/workflows/ci.yml` |
 | 019 | Orden de fases ajustado | Propuesta | — |
 | 020 | Nombre técnico `plataforma` | Aceptada | Repositorio creado con ese nombre |
+| 021 | Cotizaciones versionadas, PDF en servidor y enlaces públicos | Aceptada | [0021-documentos-comerciales.md](0021-documentos-comerciales.md) |
 
 Frank aprobó la fase 0 (PR 1, 2026-12-08). Las propuestas pasan a «Aceptada» al implementarse por primera vez, con su prueba.

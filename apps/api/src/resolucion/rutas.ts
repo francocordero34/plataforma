@@ -5,7 +5,7 @@ import { versionEsperada } from "../catalogo/rutas.js";
 import { datosInvalidos, leerObjeto } from "../catalogo/servicio.js";
 import { enEmpresa } from "../empresas/contexto.js";
 import { exigirActor } from "../identidad/sesiones.js";
-import { autorizar, capacidades } from "../politicas/index.js";
+import { type Capacidades, autorizar, capacidades } from "../politicas/index.js";
 import { auditar } from "../plataforma/auditoria.js";
 import type { Cliente, Pool } from "../plataforma/db.js";
 import { ErrorApp, noEncontrado } from "../plataforma/errores.js";
@@ -166,44 +166,60 @@ export function rutasResolucion(app: FastifyInstance, pool: Pool) {
     const actorId = exigirActor(req).usuarioId;
     return en(req, async (c, m) => {
       const cap = await autorizar(c, m, "ver");
-      const avanzadas = cap.entitlements["reglas.avanzadas"] === true && cap.estado === "activo";
-      const producto = await leerObjeto(c, d.productoId);
       await existe(c, d.clienteId, "cliente");
       const moneda = d.moneda ?? (await c.query<{ m: string }>("SELECT moneda_base AS m FROM app.tenant WHERE id = app.tenant_actual()")).rows[0]!.m;
-
-      const candidatos: Candidato[] = [];
-      if (d.manual) {
-        const invalido = motivoInvalido(d.manual, moneda);
-        if (invalido) throw datosInvalidos([invalido]);
-        candidatos.push({ nivel: "manual", valor: d.manual, prioridad: 0 });
-      }
-      const reglas = await c.query<FilaRegla>(
-        `SELECT ${COLUMNAS} FROM app.regla_valor
-          WHERE activa AND campo = $1 AND ($2 OR nivel <> 'pro')
-            AND (cliente_id IS NULL OR cliente_id::text = $3)
-            AND (producto_id IS NULL OR producto_id::text = $4)`,
-        [d.campo, avanzadas, d.clienteId ?? null, d.productoId],
-      );
-      for (const r of reglas.rows) {
-        candidatos.push({ nivel: r.nivel, valor: { monto: r.monto, moneda: r.moneda }, prioridad: r.prioridad, reglaId: r.id, version: r.version, nombre: r.nombre });
-      }
-      const ficha = (producto.atributos as Record<string, unknown>)[d.campo] as Dinero | null | undefined;
-      if (ficha && typeof ficha === "object" && "monto" in ficha) {
-        candidatos.push({ nivel: "producto", valor: ficha, prioridad: 0, objetoId: producto.id, version: producto.version });
-      }
-
-      const resultado = resolver(candidatos, { moneda, reglasAvanzadas: avanzadas });
-      return {
-        resultado,
-        // Lo que un documento finalizado debe guardar para no cambiar si cambian las fichas (CORE.R19).
-        instantanea: resultado.valor && {
-          valor: resultado.valor,
-          origen: resultado.origen,
-          reglasAplicadas: resultado.origen?.reglaId ? [{ reglaId: resultado.origen.reglaId, version: resultado.origen.version, nivel: resultado.origen.nivel }] : [],
-          actorId,
-          fecha: new Date().toISOString(),
-        },
-      };
+      return resolverCampo(c, cap, { campo: d.campo, productoId: d.productoId, clienteId: d.clienteId, moneda, manual: d.manual, actorId });
     });
   });
+}
+
+export interface PeticionResolucion {
+  campo: string;
+  productoId: string;
+  clienteId?: string | undefined;
+  moneda: string;
+  manual?: Dinero | null | undefined;
+  actorId: string;
+}
+
+/**
+ * Resuelve el valor de un campo para un documento con el orden manual > pro > cliente > producto >
+ * general, y devuelve la instantánea que el documento debe guardar (CORE.R17–R19). No escribe nada.
+ */
+export async function resolverCampo(c: Cliente, cap: Capacidades, d: PeticionResolucion) {
+  const avanzadas = cap.entitlements["reglas.avanzadas"] === true && cap.estado === "activo";
+  const producto = await leerObjeto(c, d.productoId);
+  const candidatos: Candidato[] = [];
+  if (d.manual) {
+    const invalido = motivoInvalido(d.manual, d.moneda);
+    if (invalido) throw datosInvalidos([invalido]);
+    candidatos.push({ nivel: "manual", valor: d.manual, prioridad: 0 });
+  }
+  const reglas = await c.query<FilaRegla>(
+    `SELECT ${COLUMNAS} FROM app.regla_valor
+      WHERE activa AND campo = $1 AND ($2 OR nivel <> 'pro')
+        AND (cliente_id IS NULL OR cliente_id::text = $3)
+        AND (producto_id IS NULL OR producto_id::text = $4)`,
+    [d.campo, avanzadas, d.clienteId ?? null, d.productoId],
+  );
+  for (const r of reglas.rows) {
+    candidatos.push({ nivel: r.nivel, valor: { monto: r.monto, moneda: r.moneda }, prioridad: r.prioridad, reglaId: r.id, version: r.version, nombre: r.nombre });
+  }
+  const ficha = (producto.atributos as Record<string, unknown>)[d.campo] as Dinero | null | undefined;
+  if (ficha && typeof ficha === "object" && "monto" in ficha) {
+    candidatos.push({ nivel: "producto", valor: ficha, prioridad: 0, objetoId: producto.id, version: producto.version });
+  }
+
+  const resultado = resolver(candidatos, { moneda: d.moneda, reglasAvanzadas: avanzadas });
+  return {
+    resultado,
+    // Lo que un documento finalizado debe guardar para no cambiar si cambian las fichas (CORE.R19).
+    instantanea: resultado.valor && {
+      valor: resultado.valor,
+      origen: resultado.origen,
+      reglasAplicadas: resultado.origen?.reglaId ? [{ reglaId: resultado.origen.reglaId, version: resultado.origen.version, nivel: resultado.origen.nivel }] : [],
+      actorId: d.actorId,
+      fecha: new Date().toISOString(),
+    },
+  };
 }
