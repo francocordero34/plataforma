@@ -1,0 +1,93 @@
+/* Estilo sobrio (CORE.R22): Inter o equivalente del sistema, azul sobrio, bordes discretos.
+   Contraste AA o mejor en texto y controles; foco siempre visible (CORE.R23). */
+:root {
+  --azul: #1d4e89;
+  --azul-oscuro: #163b68;
+  --azul-claro: #e8eff8;
+  --texto: #1b2230;
+  --texto-suave: #4a5568;
+  --borde: #d5dbe3;
+  --fondo: #f6f8fb;
+  --blanco: #ffffff;
+  --rojo: #a4161a;
+  --rojo-fondo: #fdecec;
+  --verde: #1e6b3a;
+  --ambar-fondo: #fff4dc;
+  --foco: #f2a900;
+  --radio: 6px;
+  font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--texto);
+  background: var(--fondo);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1 { font-size: 1.6rem; margin: 0 0 1rem; }
+h2 { font-size: 1.15rem; margin: 0 0 0.5rem; }
+a { color: var(--azul); }
+
+:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+
+.visualmente-oculto {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.saltar { position: absolute; left: -9999px; top: 0.5rem; background: var(--blanco); padding: 0.5rem 1rem; z-index: 10; }
+.saltar:focus { left: 0.5rem; }
+
+/* Estructura: navegación izquierda, área central y panel contextual derecho. */
+.marco { display: grid; grid-template-columns: 15rem minmax(0, 1fr); min-height: 100vh; }
+.marco.con-panel { grid-template-columns: 15rem minmax(0, 1fr) 20rem; }
+.navegacion { background: var(--blanco); border-right: 1px solid var(--borde); padding: 1.25rem 1rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.navegacion .producto { font-weight: 700; color: var(--azul); margin: 0; }
+.navegacion .empresa-actual { color: var(--texto-suave); margin: 0 0 1rem; font-size: 0.9rem; }
+.navegacion ul { list-style: none; margin: 0; padding: 0; }
+.navegacion li a { display: block; padding: 0.5rem 0.75rem; border-radius: var(--radio); text-decoration: none; color: var(--texto); }
+.navegacion li a:hover { background: var(--azul-claro); }
+.navegacion li a[aria-current="page"] { background: var(--azul-claro); color: var(--azul-oscuro); font-weight: 600; }
+.navegacion .salir { margin-top: auto; }
+.central { padding: 2rem 2.5rem; max-width: 72rem; }
+.central:focus { outline: none; }
+.panel { background: var(--blanco); border-left: 1px solid var(--borde); padding: 1.5rem; }
+
+@media (max-width: 1100px) {
+  .marco.con-panel { grid-template-columns: 13rem minmax(0, 1fr); }
+  .marco.con-panel .panel { grid-column: 2; border-left: none; border-top: 1px solid var(--borde); }
+}
+
+.tarjeta { background: var(--blanco); border: 1px solid var(--borde); border-radius: var(--radio); padding: 1.25rem; margin-bottom: 1rem; box-shadow: 0 1px 2px rgb(16 24 40 / 4%); }
+.lista-tarjetas { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 1rem; }
+
+/* Acceso y formularios */
+.acceso { max-width: 26rem; margin: 4rem auto; padding: 0 1rem; }
+.acceso form { background: var(--blanco); border: 1px solid var(--borde); border-radius: var(--radio); padding: 1.5rem; display: flex; flex-direction: column; gap: 0.75rem; }
+.selector { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+.selector button { flex: 1; background: var(--blanco); border: 1px solid var(--borde); color: var(--texto); }
+.selector button[aria-pressed="true"] { background: var(--azul-claro); border-color: var(--azul); color: var(--azul-oscuro); font-weight: 600; }
+
+.campo { display: flex; flex-direction: column; gap: 0.25rem; }
+.campo label { font-weight: 600; }
+input, select, textarea { font: inherit; padding: 0.55rem 0.7rem; border: 1px solid #8a94a6; border-radius: var(--radio); background: var(--blanco); color: var(--texto); }
+input[aria-invalid="true"] { border-color: var(--rojo); }
+.ayuda { color: var(--texto-suave); font-size: 0.875rem; margin: 0; }
+.error-campo { color: var(--rojo); font-size: 0.875rem; margin: 0; }
+
+button { font: inherit; padding: 0.55rem 1rem; border-radius: var(--radio); border: 1px solid transparent; cursor: pointer; }
+button:disabled { opacity: 0.7; cursor: progress; }
+.primario { background: var(--azul); color: var(--blanco); }
+.primario:hover:not(:disabled) { background: var(--azul-oscuro); }
+.secundario { background: var(--blanco); color: var(--azul); border-color: var(--borde); }
+.enlace { background: none; border: none; padding: 0; color: var(--azul); text-decoration: underline; }
+.en-linea { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1rem; max-width: 28rem; }
+
+/* Estados de carga, vacío, error y aviso */
+.estado-cargando { color: var(--texto-suave); }
+.estado-error { background: var(--rojo-fondo); color: var(--rojo); border: 1px solid #f2b8b8; border-radius: var(--radio); padding: 0.75rem 1rem; }
+.estado-ok { color: var(--verde); margin: 0; }
+.estado-vacio { background: var(--blanco); border: 1px dashed var(--borde); border-radius: var(--radio); padding: 2rem; text-align: center; color: var(--texto-suave); }
+.aviso { background: var(--ambar-fondo); padding: 0.75rem 1rem; border-radius: var(--radio); }
+
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--borde); }
+th { font-weight: 600; color: var(--texto-suave); font-size: 0.9rem; }

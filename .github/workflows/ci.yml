@@ -43,6 +43,8 @@ jobs:
           npm run migrate -- up
       - name: Pruebas
         run: npm test
+      - name: Compilación de la web
+        run: npm run build
       - name: Licencias
         run: npm run licencias
       - name: Vulnerabilidades
