@@ -14,10 +14,25 @@ Repositorio privado y propietario. No incorporar código, datos ni documentació
 | `docs/planificacion/03_plan_entregas.md` | Fases y entregas verificables |
 | `docs/adr/` | Decisiones de arquitectura (una por archivo) |
 | `docs/requisitos/cambios.md` | Registro de cambios de requisitos |
+| `docs/fase0/` | Entregables de la fase 0 (stack, diseño, amenazas, pruebas, costos, backlog) |
 
 ## Estado
 
-Fase 0 en curso. Todavía no hay código ejecutable.
+Fase 0 en curso. Hay un esqueleto ejecutable (API con verificación de salud, migración base y CI); todavía no hay funciones de negocio.
+
+## Cómo levantarlo localmente
+
+Requisitos: Node.js ≥ 22.12 y Docker.
+
+```bash
+cp .env.example .env
+docker compose up -d          # PostgreSQL 18 y almacenamiento S3 local
+npm install
+export $(grep -v '^#' .env | xargs)
+npm run migrate -- up
+npm test
+npm run dev                   # http://localhost:3000/api/v1/salud
+```
 
 ## Reglas de trabajo
 
