@@ -11,6 +11,7 @@ import { D, normalizar, politicaEmpresa, redondear, sumarEn } from "../plataform
 import { ErrorApp, noEncontrado } from "../plataforma/errores.js";
 import { type Evento, publicarEvento, registrarConsumidor } from "../plataforma/eventos.js";
 import { conIdempotencia } from "../plataforma/idempotencia.js";
+import { anularMovimientos, categoriaVentas, crearMovimiento } from "../finanzas/servicio.js";
 import { P, dinero, fecha, positivo, siguienteNumero } from "./comun.js";
 import { type Contenido, leerCotizacion } from "./cotizaciones.js";
 import { TIPO_CLIENTES, TIPO_PROYECTOS, exigirDeTipo } from "./preparacion.js";
@@ -47,6 +48,8 @@ const cuerpoCobro = z.object({
   fecha,
   medio: z.string().trim().min(1).max(60),
   referencia: z.string().trim().max(120).optional(),
+  /** Cuenta donde entró el dinero (caja, banco…). Sin cuenta, el cobro igual cuenta en la caja total. */
+  cuentaId: z.uuid().optional(),
 });
 const cuerpoMotivo = z.object({ motivo: z.string().trim().min(1, "Indica el motivo.").max(300) });
 const consultaVentas = z.object({ clienteId: z.uuid().optional(), estadoPago: z.enum(["pendiente", "parcial", "pagada", "anulada"]).optional() });
@@ -229,7 +232,7 @@ export function rutasVentas(app: FastifyInstance, pool: Pool) {
       await autorizar(c, m, "ver");
       const v = await leerVenta(c, req.params.ventaId);
       const cobros = await c.query(
-        `SELECT id, monto::text AS monto, moneda, to_char(fecha, 'YYYY-MM-DD') AS fecha, medio, referencia, anulado_en AS "anuladoEn",
+        `SELECT id, monto::text AS monto, moneda, to_char(fecha, 'YYYY-MM-DD') AS fecha, medio, referencia, cuenta_id AS "cuentaId", anulado_en AS "anuladoEn",
                 motivo_anulacion AS "motivoAnulacion", creado_en AS "registradoEn"
            FROM app.cobro WHERE venta_id = $1 ORDER BY fecha, creado_en`,
         [v.id],
@@ -279,11 +282,17 @@ export function rutasVentas(app: FastifyInstance, pool: Pool) {
         if (new D(monto).lte(0)) throw datosInvalidos(["El monto redondeado a la moneda es cero."]);
         if (new D(monto).gt(saldo)) throw new ErrorApp(422, "excede_saldo", `El cobro supera el saldo pendiente (${v.moneda} ${saldo.toFixed()}).`);
         const ins = await c.query<{ id: string }>(
-          `INSERT INTO app.cobro (tenant_id, venta_id, monto, moneda, fecha, medio, referencia, registrado_por)
-           VALUES (app.tenant_actual(), $1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-          [v.id, monto, v.moneda, d.fecha, d.medio, d.referencia ?? null, actorId],
+          `INSERT INTO app.cobro (tenant_id, venta_id, monto, moneda, fecha, medio, referencia, registrado_por, cuenta_id)
+           VALUES (app.tenant_actual(), $1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+          [v.id, monto, v.moneda, d.fecha, d.medio, d.referencia ?? null, actorId, d.cuentaId ?? null],
         );
         const id = ins.rows[0]!.id;
+        // El cobro es el dinero que entró: genera su único movimiento de caja (FIN.R01, FIN.R08).
+        await crearMovimiento(c, actorId, {
+          cuentaId: d.cuentaId ?? null, fecha: d.fecha, sentido: "ingreso", monto, moneda: v.moneda, categoriaId: await categoriaVentas(c),
+          clienteId: v.cliente_id, proyectoId: v.proyecto_id, descripcion: `Cobro venta N.º ${v.numero}`, referencia: d.referencia ?? null,
+          origen: "cobro", cobroId: id,
+        });
         await auditar(c, { accion: "cobro.registrado", objetivo: `venta:${v.id}`, cambios: { cobro: id }, correlacion: req.id });
         await publicarEvento(c, { tipo: "cobro.registrado", agregadoId: v.id, payload: { ventaId: v.id, cobroId: id }, correlacion: req.id });
         return { cobro: { id, monto: { monto: normalizar(monto), moneda: v.moneda }, fecha: d.fecha, medio: d.medio }, venta: ventaJson(await leerVenta(c, v.id)) };
@@ -299,6 +308,9 @@ export function rutasVentas(app: FastifyInstance, pool: Pool) {
     return en(req, async (c, m) => {
       await autorizar(c, m, "editar");
       const v = await leerVenta(c, req.params.ventaId, true);
+      const vigente = await c.query("SELECT 1 FROM app.cobro WHERE id::text = $1 AND venta_id = $2 AND anulado_en IS NULL", [req.params.cobroId, v.id]);
+      if (!vigente.rowCount) throw noEncontrado();
+      await anularMovimientos(c, actorId, { cobroId: req.params.cobroId }, `Cobro anulado: ${d.motivo}`, req.id);
       const r = await c.query<{ id: string }>(
         `UPDATE app.cobro SET anulado_en = now(), anulado_por = $3, motivo_anulacion = $4
           WHERE id::text = $1 AND venta_id = $2 AND anulado_en IS NULL RETURNING id`,

@@ -42,6 +42,12 @@ const esquema = z.object({
   LIMITE_PUBLICO_POR_MINUTO: z.coerce.number().int().positive().default(30),
   /** Cada cuánto entrega eventos el publicador del outbox (técnico); 0 lo apaga (pruebas). */
   OUTBOX_INTERVALO_MS: z.coerce.number().int().min(0).max(60000).default(1000),
+  /**
+   * Tamaño y filas máximas de un extracto bancario importado (técnico: protege la memoria del
+   * servidor; no es un límite de plan). La importación misma depende del derecho «importar.masivo».
+   */
+  IMPORTACION_BYTES_MAXIMO: z.coerce.number().int().min(10_000).max(50_000_000).default(5_242_880),
+  IMPORTACION_FILAS_MAXIMO: z.coerce.number().int().min(10).max(200_000).default(20_000),
 }).refine((c) => c.NODE_ENV !== "produccion" || Boolean(c.MFA_CLAVE_CIFRADO), {
   message: "MFA_CLAVE_CIFRADO es obligatoria en producción",
   path: ["MFA_CLAVE_CIFRADO"],
