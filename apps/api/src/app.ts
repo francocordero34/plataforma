@@ -3,6 +3,7 @@ import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyInstance } from "fastify";
 import { ZodError } from "zod";
 import type { Config } from "./config.js";
+import { rutasAutomatizaciones } from "./automatizaciones/rutas.js";
 import { rutasCatalogo } from "./catalogo/rutas.js";
 import { rutasEmpresas } from "./empresas/rutas.js";
 import { rutasProcesos } from "./procesos/rutas.js";
@@ -92,6 +93,7 @@ export async function construirApp(config: Config, deps: Dependencias = {}): Pro
     rutasProcesos(app, pool);
     rutasResolucion(app, pool);
     rutasRecursos(app, pool);
+    rutasAutomatizaciones(app, pool);
   }
 
   return app;
