@@ -100,7 +100,7 @@ export function rutasCatalogo(app: FastifyInstance, pool: Pool) {
     const { atributos } = cuerpoObjeto.parse(req.body);
     const objeto = await en(req, async (c, m) => {
       await autorizar(c, m, "editar");
-      const o = await crearObjeto(c, exigirActor(req).usuarioId, req.params.clave, atributos, req.id);
+      const o = await crearObjeto(c, { actorId: exigirActor(req).usuarioId, rol: m.rol, correlacion: req.id }, req.params.clave, atributos);
       await auditar(c, { accion: "objeto.creado", objetivo: `objeto:${o.id}`, cambios: { tipo: o.tipo, campos: Object.keys(o.atributos) }, correlacion: req.id });
       return o;
     });
@@ -120,7 +120,7 @@ export function rutasCatalogo(app: FastifyInstance, pool: Pool) {
     const version = versionEsperada(req);
     const objeto = await en(req, async (c, m) => {
       await autorizar(c, m, "editar");
-      const r = await actualizarObjeto(c, exigirActor(req).usuarioId, req.params.objetoId, version, atributos, req.id);
+      const r = await actualizarObjeto(c, { actorId: exigirActor(req).usuarioId, rol: m.rol, correlacion: req.id }, req.params.objetoId, version, atributos);
       await auditar(c, {
         accion: "objeto.actualizado",
         objetivo: `objeto:${r.objeto.id}`,

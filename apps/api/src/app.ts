@@ -5,6 +5,7 @@ import { ZodError } from "zod";
 import type { Config } from "./config.js";
 import { rutasCatalogo } from "./catalogo/rutas.js";
 import { rutasEmpresas } from "./empresas/rutas.js";
+import { rutasProcesos } from "./procesos/rutas.js";
 import { rutasVistas } from "./vistas/rutas.js";
 import { rutasMfa } from "./identidad/mfa.js";
 import { rutasIdentidad } from "./identidad/rutas.js";
@@ -86,6 +87,7 @@ export async function construirApp(config: Config, deps: Dependencias = {}): Pro
     rutasEmpresas(app, pool);
     rutasCatalogo(app, pool);
     rutasVistas(app, pool);
+    rutasProcesos(app, pool);
   }
 
   return app;

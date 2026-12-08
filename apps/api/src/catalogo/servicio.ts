@@ -25,6 +25,23 @@ export interface Objeto {
   actualizadoEn: string;
 }
 
+/** Quién actúa, con qué rol y en qué petición. */
+export interface ContextoAccion {
+  actorId: string;
+  rol: "admin" | "operativo" | "consultor";
+  correlacion: string;
+}
+
+/**
+ * Ganchos que otros módulos (procesos, reglas) registran para validar o reaccionar a un cambio de
+ * objeto dentro de la misma transacción. Si un gancho lanza un error, el cambio completo se revierte.
+ */
+export type GanchoObjeto = (c: Cliente, ctx: ContextoAccion, tipo: TipoVigente, anterior: Objeto | null, nuevo: Objeto) => Promise<void>;
+const ganchos: GanchoObjeto[] = [];
+export function registrarGanchoObjeto(g: GanchoObjeto) {
+  if (!ganchos.includes(g)) ganchos.push(g);
+}
+
 export const datosInvalidos = (mensajes: string[]) => new ErrorApp(422, "datos_invalidos", mensajes.join(" "));
 
 export async function leerTipo(c: Cliente, clave: string): Promise<TipoVigente> {
@@ -184,7 +201,8 @@ export async function leerObjeto(c: Cliente, id: string): Promise<Objeto> {
   return o;
 }
 
-export async function crearObjeto(c: Cliente, actorId: string, clave: string, atributos: Record<string, unknown>, correlacion: string) {
+export async function crearObjeto(c: Cliente, ctx: ContextoAccion, clave: string, atributos: Record<string, unknown>) {
+  const { actorId, correlacion } = ctx;
   const t = await leerTipo(c, clave);
   const completos = { ...predeterminados(t.campos), ...atributos };
   await validarAtributos(c, t, completos);
@@ -196,7 +214,9 @@ export async function crearObjeto(c: Cliente, actorId: string, clave: string, at
   const id = r.rows[0]!.id;
   await sincronizarRelaciones(c, t, id, completos);
   await guardarHistorial(c, { id, version: 1, esquemaVersion: t.version, atributos: completos }, "crear", actorId, correlacion);
-  return leerObjeto(c, id);
+  const objeto = await leerObjeto(c, id);
+  for (const g of ganchos) await g(c, ctx, t, null, objeto);
+  return objeto;
 }
 
 /**
@@ -205,8 +225,9 @@ export async function crearObjeto(c: Cliente, actorId: string, clave: string, at
  * versión vigente del tipo se descartan (quedan en el historial).
  */
 export async function actualizarObjeto(
-  c: Cliente, actorId: string, id: string, versionEsperada: number, cambios: Record<string, unknown>, correlacion: string,
+  c: Cliente, ctx: ContextoAccion, id: string, versionEsperada: number, cambios: Record<string, unknown>,
 ) {
+  const { actorId, correlacion } = ctx;
   const actual = await leerObjeto(c, id);
   const t = await leerTipo(c, actual.tipo);
   const vigentes = new Set(t.campos.map((x) => x.clave));
@@ -223,7 +244,9 @@ export async function actualizarObjeto(
   }
   await sincronizarRelaciones(c, t, actual.id, nuevos);
   await guardarHistorial(c, { id: actual.id, version: versionEsperada + 1, esquemaVersion: t.version, atributos: nuevos }, "actualizar", actorId, correlacion);
-  return { anterior: actual, objeto: await leerObjeto(c, id) };
+  const objeto = await leerObjeto(c, id);
+  for (const g of ganchos) await g(c, ctx, t, actual, objeto);
+  return { anterior: actual, objeto };
 }
 
 export async function listarObjetos(c: Cliente, clave: string, limite: number, despuesDe?: string) {

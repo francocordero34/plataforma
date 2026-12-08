@@ -34,3 +34,5 @@ Estados (06§1): **Cumplido**, **Parcial**, **Simulado**, **Bloqueado**, **Pendi
 | CORE.R08 | Parcial | Campos `numero` y `dinero` como texto decimal con moneda ISO; floats rechazados | Conversión y redondeo (2f) |
 | PLAN.R07 | Cumplido | `objetos.test.ts`: FREE crea 25 tipos sin límite artificial | — |
 | CORE.R06 | Cumplido (API) | `test/aceptacion/vistas.test.ts` (CORE-03): tabla, Kanban, calendario, Gantt, diagrama, formulario y documento con el mismo ID | Pantallas (fase 3) |
+| CORE.R11 | Parcial | `test/aceptacion/procesos.test.ts`: estados, transiciones, roles, actividad registrada | Disparadores y acciones automáticas (2h, fase 9) |
+| PROY.R03 | Parcial | `procesos.test.ts`: dependencias sin ciclos y sin cerrar con dependencia abierta | Retrasos y Gantt de proyecto (fase 6) |
