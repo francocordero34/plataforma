@@ -28,8 +28,9 @@ Estados (06§1): **Cumplido**, **Parcial**, **Simulado**, **Bloqueado**, **Pendi
 | SII.R16 | Parcial | FREE nunca obtiene `f29.presentacion`, ni por ajuste | Bloqueo en UI/API/IA cuando existan (fase 8) |
 | OPS.R10 | Parcial | `test/seguridad/telemetria.test.ts` (OPS-03): seudónimos, plantillas de ruta, sin contenido | Sesiones por inactividad, exclusión de bots, retención (DP-15) |
 | CORE.R03 | Parcial | Tablas `tipo_objeto`, `tipo_objeto_version`, `objeto`, `relacion`, `objeto_historial` | Vistas, procesos, recursos, reglas, documentos (resto de fase 2) |
-| CORE.R04 | Cumplido (API) | `test/aceptacion/objetos.test.ts` (CORE-03): tipos, validaciones, obligatorios, referencias, predeterminados | Editor visual (fase 3) |
+| CORE.R04 | Cumplido (API) | `test/aceptacion/objetos.test.ts`, `vistas.test.ts` (CORE-03): tipos, validaciones, obligatorios, referencias, predeterminados | Editor visual (fase 3) |
 | CORE.R05 | Cumplido (API) | `objetos.test.ts`: JSON Schema versionado por tipo; cambios incompatibles rechazados | Migraciones explícitas de datos (cuando haga falta) |
 | CORE.R07 | Parcial | `objetos.test.ts`: referencias validadas y relaciones navegables | Desactivar/eliminar sin romper referencias (2g) |
 | CORE.R08 | Parcial | Campos `numero` y `dinero` como texto decimal con moneda ISO; floats rechazados | Conversión y redondeo (2f) |
 | PLAN.R07 | Cumplido | `objetos.test.ts`: FREE crea 25 tipos sin límite artificial | — |
+| CORE.R06 | Cumplido (API) | `test/aceptacion/vistas.test.ts` (CORE-03): tabla, Kanban, calendario, Gantt, diagrama, formulario y documento con el mismo ID | Pantallas (fase 3) |
