@@ -60,7 +60,7 @@ describe("CORE.R22 / CORE.R23 · estructura y accesibilidad de la web", () => {
 
   it("las secciones que aún no existen lo dicen claramente", async () => {
     conSesion();
-    history.replaceState(null, "", `/e/${EMPRESA}/ia`);
+    history.replaceState(null, "", `/e/${EMPRESA}/informacion`);
     render(<App />);
     expect(await screen.findByRole("heading", { name: "Esta sección todavía no está disponible" })).toBeTruthy();
   });

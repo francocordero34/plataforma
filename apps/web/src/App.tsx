@@ -4,6 +4,7 @@ import { Cargando, MensajeError } from "./componentes/basicos";
 import { Marco, SECCIONES } from "./componentes/Marco";
 import { navegar, rutaDeEmpresa, useRuta } from "./navegacion";
 import { Acceso } from "./pantallas/Acceso";
+import { Asistente } from "./pantallas/Asistente";
 import { Configuracion } from "./pantallas/Configuracion";
 import { Espacio } from "./pantallas/Espacio";
 import { Espacios } from "./pantallas/Espacios";
@@ -25,7 +26,8 @@ export function App() {
   const datos = yo.datos;
   const enEmpresa = rutaDeEmpresa(ruta);
   const empresa = datos && enEmpresa ? datos.empresas.find((e) => e.empresaId === enEmpresa.empresaId) : undefined;
-  const seccion = SECCIONES.find((s) => s.clave === enEmpresa?.seccion);
+  // «bienvenida» es el onboarding: no aparece en el menú, pero vive dentro del marco de la empresa.
+  const seccion = enEmpresa?.seccion === "bienvenida" ? { clave: "bienvenida", nombre: "Bienvenida" } : SECCIONES.find((s) => s.clave === enEmpresa?.seccion);
 
   // Redirecciones: sin empresa → crearla; ruta desconocida → primera empresa.
   useEffect(() => {
@@ -47,7 +49,7 @@ export function App() {
   if (ruta === "/empresas/nueva" || datos.empresas.length === 0) {
     return (
       <NuevaEmpresa
-        alCrear={(id) => { navegar(`/e/${id}/inicio`); yo.recargar(); }}
+        alCrear={(id) => { navegar(`/e/${id}/bienvenida`); yo.recargar(); }}
         {...(datos.empresas.length ? { alCancelar: () => history.back() } : {})}
       />
     );
@@ -72,8 +74,11 @@ export function App() {
       {seccion.clave === "informacion" && (
         <Proximamente titulo="Información" descripcion="Aquí verás indicadores y reportes de tu negocio, con acceso al origen de cada valor." />
       )}
+      {seccion.clave === "bienvenida" && (
+        <Asistente empresaId={empresa.empresaId} bienvenida alTerminar={() => navegar(`/e/${empresa.empresaId}/espacios`)} />
+      )}
       {seccion.clave === "ia" && (
-        <Proximamente titulo="IA" descripcion="Aquí podrás pedirle a la IA que te ayude a ordenar y entender tu negocio." />
+        <Asistente key={ruta} empresaId={empresa.empresaId} bienvenida={false} alTerminar={() => navegar(`/e/${empresa.empresaId}/espacios`)} />
       )}
       {seccion.clave === "configuracion" && <Configuracion empresa={empresa} />}
     </Marco>

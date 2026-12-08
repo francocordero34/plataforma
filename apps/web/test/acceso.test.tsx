@@ -68,7 +68,7 @@ describe("CORE.R01 · acceso a la web", () => {
 });
 
 describe("CORE.R01 · primera empresa", () => {
-  it("al crear la empresa entra directo a su inicio (sin volver al formulario)", async () => {
+  it("CORE.R24 › al crear la empresa pasa directo al asistente de bienvenida (sin volver al formulario)", async () => {
     let creada = false;
     const conEmpresa = { ...YO };
     servidorFalso({
@@ -80,7 +80,7 @@ describe("CORE.R01 · primera empresa", () => {
     render(<App />);
     await u.type(await screen.findByLabelText("Nombre del negocio"), "Ferretería Sintética");
     await u.click(screen.getByRole("button", { name: "Crear empresa" }));
-    expect(await screen.findByRole("heading", { name: "Hola, Ana" })).toBeTruthy();
-    expect(location.pathname).toBe(`/e/${EMPRESA}/inicio`);
+    expect(await screen.findByRole("heading", { name: "Preparemos tu espacio de trabajo" })).toBeTruthy();
+    expect(location.pathname).toBe(`/e/${EMPRESA}/bienvenida`);
   });
 });

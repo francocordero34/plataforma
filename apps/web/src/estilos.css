@@ -125,3 +125,16 @@ legend { font-weight: 600; padding: 0 0.25rem; }
 .panel input:not([type="checkbox"]):not([type="radio"]), .panel select { width: 100%; min-width: 0; }
 .panel .dinero select { width: auto; flex: none; }
 .panel fieldset { min-width: 0; }
+
+/* Asistente y onboarding (fase 3c/3d) */
+.asistente { max-width: 48rem; }
+.progreso { display: flex; gap: 0.5rem; list-style: none; padding: 0; margin: 0 0 1.25rem; counter-reset: paso; }
+.progreso li { flex: 1; padding: 0.5rem 0.75rem; border-top: 4px solid var(--borde); color: var(--texto-suave); font-size: 0.9rem; counter-increment: paso; }
+.progreso li::before { content: counter(paso) ". "; }
+.progreso li.actual { border-top-color: var(--azul); color: var(--azul-oscuro); font-weight: 600; }
+.progreso li.hecho { border-top-color: var(--verde); color: var(--verde); }
+.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.chip { border: 1px solid var(--borde); border-radius: 999px; padding: 0.3rem 0.8rem; background: var(--blanco); }
+.propuesta { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+.destacado { font-size: 1.15rem; font-weight: 600; color: var(--azul-oscuro); }
+textarea { width: 100%; resize: vertical; }
