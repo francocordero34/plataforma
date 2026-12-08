@@ -14,14 +14,14 @@ El detalle de cada decisión está resumido en `docs/planificacion/02_registro_d
 | 007 | Dinero decimal | Propuesta | `numeric` + decimal.js |
 | 008 | Fechas de negocio y UTC | Propuesta | — |
 | 009 | Motor de resolución de valores | Propuesta | — |
-| 010 | Entitlements atómicos y servicio de políticas | Propuesta | — |
+| 010 | Entitlements atómicos y servicio de políticas | Aceptada | Servicio `src/politicas`; planes versionados en base con ajustes por empresa |
 | 011 | Modelo de permisos | Propuesta | — |
-| 012 | Auditoría append-only con hash | Propuesta | — |
+| 012 | Auditoría append-only con hash | Aceptada | Implementada en la migración `mfa_auditoria` |
 | 013 | Pasarela de IA | Propuesta | Proveedor simulado en dev/test |
 | 014 | Conectores y SII simulado | Propuesta | — |
 | 015 | Consola interna separada | Propuesta | — |
 | 016 | Almacenamiento S3 | Propuesta | SeaweedFS (Apache-2.0) en desarrollo; MinIO descartado (AGPL, sin mantenimiento comunitario) |
-| 017 | Telemetría propia | Propuesta | — |
+| 017 | Telemetría propia | Aceptada | Tabla `telemetria_evento`, solo inserción, seudónimos HMAC |
 | 018 | CI y entornos | Aceptada | Workflow `.github/workflows/ci.yml` |
 | 019 | Orden de fases ajustado | Propuesta | — |
 | 020 | Nombre técnico `plataforma` | Aceptada | Repositorio creado con ese nombre |

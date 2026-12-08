@@ -4,8 +4,8 @@ Estados (06§1): **Cumplido**, **Parcial**, **Simulado**, **Bloqueado**, **Pendi
 
 | Requisito | Estado | Evidencia | Falta |
 |---|---|---|---|
-| CORE.R01 | Parcial | `test/aceptacion/registro.test.ts` (CORE-01) | Suscripción FREE de 6 meses (1g) |
-| CORE.R02 | Parcial | `test/seguridad/acceso-cruzado.test.ts` | Licencia por empresa (1e/1g) |
+| CORE.R01 | Cumplido (API) | `test/aceptacion/registro.test.ts`, `test/aceptacion/plan-free.test.ts` (CORE-01) | Pantallas (fase 3) |
+| CORE.R02 | Cumplido (API) | `acceso-cruzado.test.ts`; cada empresa tiene su propia suscripción | — |
 | SEC.R01 | Cumplido | `test/seguridad/revocacion.test.ts`, `test/seguridad/mfa.test.ts` | — |
 | SEC.R02 | Parcial | `test/seguridad/mfa.test.ts` (TOTP, recuperación, antirrepetición, bloqueo de desafío) | Obligatoriedad para cuentas internas (llegan con la consola, fase 10) |
 | CORE.R16 | Parcial | `test/seguridad/auditoria.test.ts` (append-only, cadena de hash, sin datos sensibles) | Período de retención (DP-05) y consulta para administradores |
@@ -15,3 +15,15 @@ Estados (06§1): **Cumplido**, **Parcial**, **Simulado**, **Bloqueado**, **Pendi
 | SEC.R06 | Parcial | `revocacion.test.ts`: sesión, todas las sesiones, membresía | Archivos, trabajos, búsqueda, IA |
 | SEC.R08 | Parcial | Rate limit en registro e inicio de sesión | Límites en enlaces públicos (fase 4) |
 | SEC.R09 | Parcial | Redacción de cookies y claves en logs | Revisión con telemetría (1f) |
+| PLAN.R01 | Cumplido (API) | `plan-free.test.ts`: 6 meses calendario, máximo 2 usuarios, sin pago | — |
+| PLAN.R02 | Parcial | Entitlements atómicos en `plan_version`; PRO/FULL sin codificar | Planes pagados (DP-02) |
+| PLAN.R04 | Parcial | `test/unidad/politicas.test.ts` (PLAN-01) | Aplicarlo en cada función a medida que exista (importar, exportar, etc.) |
+| PLAN.R05 | Parcial | Entitlement `cotizacion.pdf` permitido en FREE | Generación de PDF (fase 4) |
+| PLAN.R06 | Parcial | `eliminar` negado en FREE en el servicio de políticas | Aplicarlo en reglas, IA e importaciones |
+| PLAN.R08 | Parcial | `plan-free.test.ts`: FREE vencido → consulta (PLAN-02) | Avisos previos y política de conservación (DP-05, fase 10) |
+| PLAN.R14 | Parcial | Parámetros por plan/versión y ajustes por empresa con vigencia, motivo y aprobación | UI de consola (fase 10) |
+| PLAN.R15 | Parcial | `plan-free.test.ts`: consumo idempotente | Alertas y cobro (fase 10) |
+| PLAN.R16 | Parcial | `plan-free.test.ts`: ajuste sin deploy con efecto inmediato (PLAN-04) | UI de consola (fase 10) |
+| PLAN.R19 | Cumplido (API) | `politicas.test.ts` (PLAN-03): ambos ven/editan, solo admin gestiona usuarios | — |
+| SII.R16 | Parcial | FREE nunca obtiene `f29.presentacion`, ni por ajuste | Bloqueo en UI/API/IA cuando existan (fase 8) |
+| OPS.R10 | Parcial | `test/seguridad/telemetria.test.ts` (OPS-03): seudónimos, plantillas de ruta, sin contenido | Sesiones por inactividad, exclusión de bots, retención (DP-15) |

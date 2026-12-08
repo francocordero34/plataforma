@@ -16,6 +16,8 @@ export async function nuevaApp(extra: Record<string, string> = {}) {
     LOG_LEVEL: "fatal",
     DATABASE_URL: URL_BASE,
     MFA_CLAVE_CIFRADO: CLAVE_CIFRADO_PRUEBAS,
+    // Holgado para que las suites que registran varias personas no choquen con el límite; hay una prueba propia del límite.
+    LIMITE_ACCESO_POR_MINUTO: "100",
     ...extra,
   });
   const app = await construirApp(config, { pool });

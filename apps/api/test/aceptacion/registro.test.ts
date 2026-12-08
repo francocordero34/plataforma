@@ -51,6 +51,8 @@ describe.skipIf(!hayBase)("CORE-01 (parcial: el plan FREE llega en 1g) · regist
         codigos.push(r.statusCode);
       }
       expect(codigos).toEqual([401, 401, 401, 429]);
+      const ultimo = await limitada.app.inject({ method: "POST", url: "/api/v1/sesion", payload: { email: emailSintetico(), clave: CLAVE } });
+      expect(ultimo.json().error.codigo).toBe("demasiados_intentos");
     } finally {
       await limitada.cerrar();
     }

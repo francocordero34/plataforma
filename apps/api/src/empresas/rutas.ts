@@ -5,7 +5,8 @@ import { normalizarEmail } from "../identidad/credenciales.js";
 import { exigirActor } from "../identidad/sesiones.js";
 import { auditar } from "../plataforma/auditoria.js";
 import { type Pool, enTransaccion } from "../plataforma/db.js";
-import { ErrorApp, noEncontrado, prohibido } from "../plataforma/errores.js";
+import { ErrorApp, noEncontrado } from "../plataforma/errores.js";
+import { autorizar, capacidades, usuariosQueCuentan } from "../politicas/index.js";
 import { enEmpresa } from "./contexto.js";
 
 const cuerpoEmpresa = z.object({
@@ -20,6 +21,7 @@ const cuerpoMiembro = z.object({ email: z.string().trim().toLowerCase().pipe(z.e
  */
 export const RUTAS_DE_EMPRESA = [
   { metodo: "GET", url: "/api/v1/empresas/:empresaId" },
+  { metodo: "GET", url: "/api/v1/empresas/:empresaId/plan" },
   { metodo: "GET", url: "/api/v1/empresas/:empresaId/miembros" },
   { metodo: "POST", url: "/api/v1/empresas/:empresaId/miembros", cuerpo: { email: "nadie@ejemplo.test" } },
   { metodo: "DELETE", url: "/api/v1/empresas/:empresaId/miembros/:membresiaId" },
@@ -42,7 +44,24 @@ export function rutasEmpresas(app: FastifyInstance, pool: Pool) {
         id,
         actor.usuarioId,
       ]);
-      await auditar(c, { accion: "empresa.creada", objetivo: `empresa:${id}`, correlacion: req.id });
+      // Toda empresa nueva empieza en FREE: seis meses calendario desde la activación (01§4, C-06).
+      const s = await c.query<{ id: string; fecha_fin: string }>(
+        `INSERT INTO app.suscripcion (tenant_id, plan_version_id, tipo, fecha_inicio, fecha_fin)
+         SELECT $1, pv.id, 'free', d.hoy, d.hoy + make_interval(months => (pv.parametros->>'duracion_meses')::int)
+           FROM app.plan_version pv JOIN app.plan p ON p.id = pv.plan_id
+          CROSS JOIN (SELECT (now() AT TIME ZONE t.zona_horaria)::date AS hoy FROM app.tenant t WHERE t.id = $1) d
+          WHERE p.clave = 'free' AND pv.vigente_desde <= now() AND (pv.vigente_hasta IS NULL OR pv.vigente_hasta > now())
+          ORDER BY pv.version DESC LIMIT 1
+         RETURNING id, to_char(fecha_fin, 'YYYY-MM-DD') AS fecha_fin`,
+        [id],
+      );
+      if (!s.rows[0]) throw new ErrorApp(500, "sin_plan_free", "No hay un plan FREE vigente configurado.");
+      await auditar(c, {
+        accion: "empresa.creada",
+        objetivo: `empresa:${id}`,
+        cambios: { plan: "free", fechaFin: s.rows[0].fecha_fin },
+        correlacion: req.id,
+      });
     });
     return reply.code(201).send({ empresa: { id, nombre: datos.nombre, actividad: datos.actividad ?? null } });
   });
@@ -56,6 +75,11 @@ export function rutasEmpresas(app: FastifyInstance, pool: Pool) {
       );
       return { empresa: r.rows[0], miRol: m.rol };
     });
+  });
+
+  app.get<{ Params: { empresaId: string } }>("/api/v1/empresas/:empresaId/plan", async (req) => {
+    const actor = exigirActor(req);
+    return enEmpresa(pool, actor.usuarioId, req.params.empresaId, async (c) => ({ plan: await capacidades(c) }));
   });
 
   app.get<{ Params: { empresaId: string } }>("/api/v1/empresas/:empresaId/miembros", async (req) => {
@@ -75,7 +99,13 @@ export function rutasEmpresas(app: FastifyInstance, pool: Pool) {
     const actor = exigirActor(req);
     const datos = cuerpoMiembro.parse(req.body);
     const miembro = await enEmpresa(pool, actor.usuarioId, req.params.empresaId, async (c, m) => {
-      if (m.rol !== "admin") throw prohibido("Solo el administrador puede agregar usuarios.");
+      const cap = await autorizar(c, m, "miembros.gestionar");
+      // Serializa altas concurrentes en la misma empresa para que el límite no se pueda sobrepasar.
+      await c.query("SELECT pg_advisory_xact_lock(hashtextextended('miembros:' || app.tenant_actual()::text, 0))");
+      const max = cap.parametros.max_usuarios;
+      if (typeof max === "number" && (await usuariosQueCuentan(c, cap)) >= max) {
+        throw new ErrorApp(409, "limite_usuarios", `Tu plan permite hasta ${max} usuarios.`);
+      }
       const u = await c.query<{ id: string }>("SELECT id FROM app.usuario WHERE email = $1 AND estado = 'activo'", [
         normalizarEmail(datos.email),
       ]);
@@ -104,7 +134,7 @@ export function rutasEmpresas(app: FastifyInstance, pool: Pool) {
     async (req, reply) => {
       const actor = exigirActor(req);
       await enEmpresa(pool, actor.usuarioId, req.params.empresaId, async (c, m) => {
-        if (m.rol !== "admin") throw prohibido("Solo el administrador puede quitar usuarios.");
+        await autorizar(c, m, "miembros.gestionar");
         if (req.params.membresiaId === m.id) {
           throw new ErrorApp(409, "no_puede_quitarse", "El administrador no puede quitarse a sí mismo.");
         }
