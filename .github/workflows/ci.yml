@@ -28,7 +28,7 @@ jobs:
       NODE_ENV: pruebas
       DATABASE_URL: postgres://plataforma:solo_ci@localhost:5432/plataforma
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 26
