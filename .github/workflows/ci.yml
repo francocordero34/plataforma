@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: plataforma
+          POSTGRES_PASSWORD: solo_ci
+          POSTGRES_DB: plataforma
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U plataforma"
+          --health-interval 5s
+          --health-retries 10
+    env:
+      NODE_ENV: pruebas
+      DATABASE_URL: postgres://plataforma:solo_ci@localhost:5432/plataforma
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - name: Tipos
+        run: npm run typecheck
+      - name: Migraciones (subir, bajar, subir)
+        run: |
+          npm run migrate -- up
+          npm run migrate -- down
+          npm run migrate -- up
+      - name: Pruebas
+        run: npm test
+      - name: Licencias
+        run: npm run licencias
+      - name: Vulnerabilidades
+        run: npm audit --audit-level=high

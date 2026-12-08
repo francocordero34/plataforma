@@ -1,0 +1,25 @@
+# Entorno local de desarrollo. Solo datos sintéticos.
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: plataforma
+      POSTGRES_PASSWORD: solo_desarrollo_local
+      POSTGRES_DB: plataforma
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U plataforma"]
+      interval: 5s
+      retries: 10
+
+  # Almacenamiento compatible con S3 (Apache-2.0). Ver E0.2.
+  s3:
+    image: chrislusf/seaweedfs
+    command: server -s3 -dir=/data
+    ports: ["8333:8333"]
+    volumes: [s3data:/data]
+
+volumes:
+  pgdata:
+  s3data:

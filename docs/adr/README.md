@@ -1,0 +1,29 @@
+# Decisiones de arquitectura (ADR)
+
+El detalle de cada decisión está resumido en `docs/planificacion/02_registro_decisiones.md` (parte A). Cada ADR pasa a su propio archivo (`NNNN-titulo.md`, plantilla en `0000-plantilla.md`) cuando cambia o cuando se implementa por primera vez.
+
+| ADR | Tema | Estado | Nota tras la evaluación de stack (E0.2) |
+|---|---|---|---|
+| 000 | Formato de ADR y control de cambios | Aceptada | Implementado en este directorio y `docs/requisitos/cambios.md` |
+| 001 | Monolito modular | Propuesta | Módulos detallados en E0.3 |
+| 002 | TypeScript en servidor y cliente | Propuesta | Node 26 LTS en CI, TypeScript 6.0 |
+| 003 | PostgreSQL + JSONB con JSON Schema | Propuesta | PostgreSQL 18; Ajv para esquemas de usuario |
+| 004 | Multi-tenant con RLS | Propuesta | Rol `plataforma_app` sin BYPASSRLS creado en la migración base |
+| 005 | pg-boss + outbox | Propuesta | pg-boss 12 (Node ≥ 22.12) |
+| 006 | Eventos de dominio y concurrencia optimista | Propuesta | — |
+| 007 | Dinero decimal | Propuesta | `numeric` + decimal.js |
+| 008 | Fechas de negocio y UTC | Propuesta | — |
+| 009 | Motor de resolución de valores | Propuesta | — |
+| 010 | Entitlements atómicos y servicio de políticas | Propuesta | — |
+| 011 | Modelo de permisos | Propuesta | — |
+| 012 | Auditoría append-only con hash | Propuesta | — |
+| 013 | Pasarela de IA | Propuesta | Proveedor simulado en dev/test |
+| 014 | Conectores y SII simulado | Propuesta | — |
+| 015 | Consola interna separada | Propuesta | — |
+| 016 | Almacenamiento S3 | Propuesta | SeaweedFS (Apache-2.0) en desarrollo; MinIO descartado (AGPL, sin mantenimiento comunitario) |
+| 017 | Telemetría propia | Propuesta | — |
+| 018 | CI y entornos | Aceptada | Workflow `.github/workflows/ci.yml` |
+| 019 | Orden de fases ajustado | Propuesta | — |
+| 020 | Nombre técnico `plataforma` | Aceptada | Repositorio creado con ese nombre |
+
+Las propuestas pasan a «Aceptada» cuando Frank aprueba el pull request de la fase 0.
