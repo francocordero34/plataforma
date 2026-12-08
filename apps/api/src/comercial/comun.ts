@@ -13,7 +13,7 @@ export const dinero = z.object({ monto: noNegativo, moneda });
 export const fecha = z.string().refine(fechaValida, "Fecha inválida (AAAA-MM-DD).");
 
 /** Número correlativo por empresa y tipo de documento, dentro de la transacción del documento. */
-export async function siguienteNumero(c: Cliente, clave: "cotizacion" | "venta" | "cuenta_por_pagar"): Promise<number> {
+export async function siguienteNumero(c: Cliente, clave: "cotizacion" | "venta" | "cuenta_por_pagar" | "orden_compra"): Promise<number> {
   const r = await c.query<{ ultimo: number }>(
     `INSERT INTO app.correlativo (tenant_id, clave, ultimo) VALUES (app.tenant_actual(), $1, 1)
      ON CONFLICT (tenant_id, clave) DO UPDATE SET ultimo = app.correlativo.ultimo + 1 RETURNING ultimo`,

@@ -18,6 +18,7 @@ export interface CuentaPorPagar {
   id: string; numero: number; proveedor: string; descripcion: string; categoria: { id: string; nombre: string }; centroCostoId: string | null;
   neto: Dinero; impuestos: Dinero; total: Dinero; fecha: string; vencimiento: string | null; referencia: string | null; estado: string;
   estadoPago: string; pagado: Dinero; saldo: Dinero; vencida: boolean; version: number;
+  ordenCompra?: { id: string; numero: number } | null;
   pagos?: { id: string; monto: Dinero; fecha: string; medio: string; referencia: string | null; cuentaId: string | null; anuladoEn: string | null; motivoAnulacion: string | null }[];
 }
 export interface Conversion { monedaReporte: string; fecha: string; redondeo: string; tiposCambio: { moneda: string; tasa: string; fecha: string; fuente: string }[] }

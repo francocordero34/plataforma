@@ -119,6 +119,7 @@
 | COM.R08 | Ventas manuales, vencimientos, cobros parciales, pagos y saldo; venta ≠ pago; nunca contar dos veces el mismo ingreso | 03§2 | 4 | OK | COM-01, FIN-02 |
 | COM.R09 | Margen estimado y real; KPIs por cliente, producto, proyecto, período y estado | 03§2 | 4–5 | OK | nuevo caso |
 | COM.R10 | IA de análisis y sugerencia de acciones sobre datos comerciales | 03§2 | 9 | OK | AI-01 |
+| COM.R11 | Órdenes de compra a proveedores: datos del proveedor, líneas desde catálogo (costo) o manuales, totales deterministas, PDF, enlace para confirmar sin cuenta, contenido fijo al emitir y paso a cuentas por pagar al recibir (agregado el 2026-12-08 a pedido de Frank) | Frank | 5 | OK | COM-02 |
 
 ## FIN · Vertical Financiera
 

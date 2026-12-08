@@ -175,3 +175,9 @@ tr.negativo td, tr.negativo th { color: var(--rojo); }
 tr.detalle-linea > td { background: #f6f8fb; }
 .grilla-presupuesto input { width: 7rem; text-align: right; }
 .grilla-presupuesto select { max-width: 16rem; }
+
+/* Lista de datos de un documento (orden de compra): etiqueta y valor. */
+.datos { display: grid; gap: 0.5rem; margin: 0; }
+.datos div { display: grid; grid-template-columns: minmax(9rem, 14rem) 1fr; gap: 1rem; }
+.datos dt { color: var(--texto-suave); }
+.datos dd { margin: 0; }

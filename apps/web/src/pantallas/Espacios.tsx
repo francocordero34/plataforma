@@ -27,6 +27,10 @@ export function Espacios({ empresaId }: { empresaId: string }) {
           <p className="ayuda">Cotiza desde tu catálogo, comparte un enlace para que el cliente acepte y lleva ventas y cobros.</p>
         </li>
         <li className="tarjeta destacada">
+          <h2><Enlace href={`/e/${empresaId}/espacios/compras`}>Órdenes de compra</Enlace></h2>
+          <p className="ayuda">Pide a tus proveedores con sus datos, comparte un PDF o un enlace para que confirmen y, al recibir, pasa a cuentas por pagar.</p>
+        </li>
+        <li className="tarjeta destacada">
           <h2><Enlace href={`/e/${empresaId}/espacios/finanzas`}>Finanzas</Enlace></h2>
           <p className="ayuda">Caja, cuentas por pagar, flujo de caja, presupuestos, escenarios y conciliación bancaria.</p>
         </li>

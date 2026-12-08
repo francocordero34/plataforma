@@ -110,11 +110,13 @@ interface FilaCxp {
   id: string; numero: number; proveedor: string; descripcion: string; categoria_id: string; categoria: string; centro_costo_id: string | null;
   proyecto_id: string | null; moneda: string; neto: string; impuestos: string; total: string; fecha: string; vencimiento: string | null;
   referencia: string | null; estado: string; version: number; pagado: string; hoy: string;
+  orden_compra_id: string | null; orden_compra_numero: number | null; proveedor_id: string | null;
 }
 export const SELECT_CXP = `
   SELECT x.id, x.numero, x.proveedor, x.descripcion, x.categoria_id, k.nombre AS categoria, x.centro_costo_id, x.proyecto_id, x.moneda,
          x.neto::text, x.impuestos::text, x.total::text, to_char(x.fecha, 'YYYY-MM-DD') AS fecha, to_char(x.vencimiento, 'YYYY-MM-DD') AS vencimiento,
-         x.referencia, x.estado, x.version,
+         x.referencia, x.estado, x.version, x.orden_compra_id, x.proveedor_id,
+         (SELECT o.numero FROM app.orden_compra o WHERE o.id = x.orden_compra_id) AS orden_compra_numero,
          coalesce((SELECT sum(p.monto) FROM app.pago p WHERE p.cuenta_por_pagar_id = x.id AND p.anulado_en IS NULL), 0)::text AS pagado,
          to_char((now() AT TIME ZONE t.zona_horaria)::date, 'YYYY-MM-DD') AS hoy
     FROM app.cuenta_por_pagar x JOIN app.categoria_financiera k ON k.id = x.categoria_id JOIN app.tenant t ON t.id = x.tenant_id`;
@@ -129,10 +131,11 @@ export function cxpJson(x: FilaCxp) {
     centroCostoId: x.centro_costo_id, proyectoId: x.proyecto_id, neto: m(x.neto), impuestos: m(x.impuestos), total: m(x.total),
     fecha: x.fecha, vencimiento: x.vencimiento, referencia: x.referencia, estado: x.estado, estadoPago, pagado: m(x.pagado), saldo: m(saldo.toFixed()),
     vencida: (estadoPago === "pendiente" || estadoPago === "parcial") && x.vencimiento !== null && x.vencimiento < x.hoy, version: x.version,
+    proveedorId: x.proveedor_id, ordenCompra: x.orden_compra_id ? { id: x.orden_compra_id, numero: x.orden_compra_numero } : null,
   };
 }
 
-async function leerCxp(c: Cliente, id: string, bloquear = false) {
+export async function leerCxp(c: Cliente, id: string, bloquear = false) {
   if (bloquear) await c.query("SELECT 1 FROM app.cuenta_por_pagar WHERE id::text = $1 FOR UPDATE", [id]);
   const r = await c.query<FilaCxp>(`${SELECT_CXP} WHERE x.id::text = $1`, [id]);
   if (!r.rows[0]) throw noEncontrado();
@@ -156,7 +159,28 @@ export async function leerMovimiento(c: Cliente, id: string) {
   return movJson(r.rows[0]);
 }
 
-async function validarDimensiones(c: Cliente, d: { centroCostoId?: string | undefined; clienteId?: string | undefined; proyectoId?: string | undefined }) {
+export interface NuevaCxp {
+  proveedor: string; proveedorId?: string | null; ordenCompraId?: string | null; descripcion: string; categoriaId: string;
+  centroCostoId: string | null; proyectoId: string | null; moneda: string; neto: string; impuestos: string; fecha: string;
+  vencimiento: string | null; referencia: string | null;
+}
+
+/** Inserta una cuenta por pagar con montos ya redondeados; la usan el registro manual y la recepción de una orden de compra. */
+export async function insertarCxp(c: Cliente, actorId: string, d: NuevaCxp, correlacion: string): Promise<string> {
+  const numero = await siguienteNumero(c, "cuenta_por_pagar");
+  const ins = await c.query<{ id: string }>(
+    `INSERT INTO app.cuenta_por_pagar (tenant_id, numero, proveedor, proveedor_id, orden_compra_id, descripcion, categoria_id, centro_costo_id,
+       proyecto_id, moneda, neto, impuestos, total, fecha, vencimiento, referencia, creado_por)
+     VALUES (app.tenant_actual(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) RETURNING id`,
+    [numero, d.proveedor, d.proveedorId ?? null, d.ordenCompraId ?? null, d.descripcion, d.categoriaId, d.centroCostoId, d.proyectoId, d.moneda,
+      d.neto, d.impuestos, new D(d.neto).plus(d.impuestos).toFixed(), d.fecha, d.vencimiento, d.referencia, actorId]);
+  const id = ins.rows[0]!.id;
+  await auditar(c, { accion: "cuenta_por_pagar.creada", objetivo: `cuenta_por_pagar:${id}`, cambios: { proveedor: d.proveedor, ordenCompra: d.ordenCompraId ?? null }, correlacion });
+  await publicarEvento(c, { tipo: "cuenta_por_pagar.creada", agregadoId: id, payload: { cuentaPorPagarId: id, ordenCompraId: d.ordenCompraId ?? null }, correlacion });
+  return id;
+}
+
+export async function validarDimensiones(c: Cliente, d: { centroCostoId?: string | undefined; clienteId?: string | undefined; proyectoId?: string | undefined }) {
   if (d.centroCostoId) await validarCentro(c, d.centroCostoId);
   if (d.clienteId) await exigirDeTipo(c, d.clienteId, TIPO_CLIENTES, "cliente");
   if (d.proyectoId) await exigirDeTipo(c, d.proyectoId, TIPO_PROYECTOS, "proyecto");
@@ -441,16 +465,11 @@ export function rutasOperaciones(app: FastifyInstance, pool: Pool) {
           if (!t) throw datosInvalidos(["El impuesto no existe o está desactivado."]);
           impuestos = redondear(new D(neto).times(t.tasa).div(100), d.neto.moneda, pol.redondeo);
         }
-        const numero = await siguienteNumero(c, "cuenta_por_pagar");
-        const ins = await c.query<{ id: string }>(
-          `INSERT INTO app.cuenta_por_pagar (tenant_id, numero, proveedor, descripcion, categoria_id, centro_costo_id, proyecto_id, moneda, neto, impuestos, total,
-             fecha, vencimiento, referencia, creado_por)
-           VALUES (app.tenant_actual(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING id`,
-          [numero, d.proveedor, d.descripcion, d.categoriaId, d.centroCostoId ?? null, d.proyectoId ?? null, d.neto.moneda, neto, impuestos,
-            new D(neto).plus(impuestos).toFixed(), d.fecha, d.vencimiento ?? null, d.referencia ?? null, actorId]);
-        const id = ins.rows[0]!.id;
-        await auditar(c, { accion: "cuenta_por_pagar.creada", objetivo: `cuenta_por_pagar:${id}`, cambios: { proveedor: d.proveedor }, correlacion: req.id });
-        await publicarEvento(c, { tipo: "cuenta_por_pagar.creada", agregadoId: id, payload: { cuentaPorPagarId: id }, correlacion: req.id });
+        const id = await insertarCxp(c, actorId, {
+          proveedor: d.proveedor, descripcion: d.descripcion, categoriaId: d.categoriaId, centroCostoId: d.centroCostoId ?? null,
+          proyectoId: d.proyectoId ?? null, moneda: d.neto.moneda, neto, impuestos, fecha: d.fecha, vencimiento: d.vencimiento ?? null,
+          referencia: d.referencia ?? null,
+        }, req.id);
         return { cuentaPorPagar: cxpJson(await leerCxp(c, id)) };
       });
     });
