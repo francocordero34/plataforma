@@ -41,7 +41,7 @@ const consultaLista = z.object({ limite: z.coerce.number().int().min(1).max(200)
 type Params = { empresaId: string; clave: string; objetoId: string };
 
 /** Lee la versión esperada de la cabecera If-Match (concurrencia optimista, E0.3 §5). */
-function versionEsperada(req: FastifyRequest): number {
+export function versionEsperada(req: FastifyRequest): number {
   const v = req.headers["if-match"];
   const n = typeof v === "string" ? Number(v.replace(/^W\//, "").replaceAll('"', "")) : Number.NaN;
   if (!Number.isInteger(n) || n < 1) {

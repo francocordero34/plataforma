@@ -13,7 +13,7 @@ El detalle de cada decisión está resumido en `docs/planificacion/02_registro_d
 | 006 | Eventos de dominio y concurrencia optimista | Aceptada | If-Match/ETag en objetos; eventos `objeto.creado`/`objeto.actualizado` escritos en la misma transacción; deshacer como versión compensatoria |
 | 007 | Dinero decimal | Propuesta | `numeric` + decimal.js |
 | 008 | Fechas de negocio y UTC | Propuesta | — |
-| 009 | Motor de resolución de valores | Propuesta | — |
+| 009 | Motor de resolución de valores | Aceptada | Función pura `src/resolucion/motor.ts`; reglas en `app.regla_valor` (niveles pro, cliente, general); el nivel producto es la ficha. Valores absolutos por ahora; descuentos y fórmulas se evalúan cuando lleguen las cotizaciones (fase 4) |
 | 010 | Entitlements atómicos y servicio de políticas | Aceptada | Servicio `src/politicas`; planes versionados en base con ajustes por empresa |
 | 011 | Modelo de permisos | Propuesta | — |
 | 012 | Auditoría append-only con hash | Aceptada | Implementada en la migración `mfa_auditoria` |
