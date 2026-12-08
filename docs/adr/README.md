@@ -6,7 +6,7 @@ El detalle de cada decisión está resumido en `docs/planificacion/02_registro_d
 |---|---|---|---|
 | 000 | Formato de ADR y control de cambios | Aceptada | Implementado en este directorio y `docs/requisitos/cambios.md` |
 | 001 | Monolito modular | Propuesta | Módulos detallados en E0.3 |
-| 002 | TypeScript en servidor y cliente | Propuesta | Node 26 LTS en CI, TypeScript 6.0 |
+| 002 | TypeScript en servidor y cliente | Aceptada | Node 26 LTS en CI; TypeScript 7.0 (compilador nativo) desde el PR 4, con tipos y pruebas en verde |
 | 003 | PostgreSQL + JSONB con JSON Schema | Aceptada | PostgreSQL 18; Ajv para esquemas de usuario. Fase 1 usa SQL parametrizado con `pg`; Kysely se incorpora cuando las consultas dinámicas del motor (fase 2) lo justifiquen |
 | 004 | Multi-tenant con RLS | Aceptada | Rol `plataforma_app` sin BYPASSRLS creado en la migración base |
 | 005 | pg-boss + outbox | Propuesta | pg-boss 12 (Node ≥ 22.12) |
