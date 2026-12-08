@@ -1,7 +1,7 @@
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { enTransaccion } from "../../src/plataforma/db.js";
-import { URL_BASE, crearEmpresa, hayBase, nuevaApp, registrar } from "../apoyo/entorno.js";
+import { CLAVE, URL_BASE, crearEmpresa, hayBase, nuevaApp, registrar } from "../apoyo/entorno.js";
 
 describe.skipIf(!hayBase)("CORE-04 · auditoría append-only", () => {
   let ctx: Awaited<ReturnType<typeof nuevaApp>>;
@@ -39,7 +39,12 @@ describe.skipIf(!hayBase)("CORE-04 · auditoría append-only", () => {
 
   it("SEC.R09 › la auditoría no guarda claves ni correos", async () => {
     const filas = await leer("SELECT cambios::text AS c, objetivo FROM app.auditoria");
-    for (const f of filas) expect(`${f.c} ${f.objetivo}`).not.toMatch(/@|clave/);
+    for (const f of filas) {
+      const texto = `${f.c} ${f.objetivo}`;
+      expect(texto).not.toContain("@");
+      expect(texto).not.toContain(CLAVE);
+      expect(texto).not.toMatch(/hash_clave|argon2/);
+    }
   });
 
   it("la aplicación no puede leer, modificar, borrar ni insertar en la tabla directamente", async () => {

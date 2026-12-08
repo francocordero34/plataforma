@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { RUTAS_DE_EMPRESA } from "../../src/empresas/rutas.js";
+import { RUTAS_DE_EMPRESA } from "../../src/rutas-de-empresa.js";
 import { enTransaccion } from "../../src/plataforma/db.js";
 import { type Persona, crearEmpresa, hayBase, nuevaApp, registrar } from "../apoyo/entorno.js";
 
@@ -24,23 +24,54 @@ describe.skipIf(!hayBase)("SEC-01 · aislamiento entre empresas", () => {
     expect(conEmpresa.map((r) => `${r.metodo} ${r.url}`).sort()).toEqual(registradas);
   });
 
-  it.each(RUTAS_DE_EMPRESA)("SEC-01 › $metodo $url: el usuario de A no alcanza la empresa B", async (ruta) => {
-    const url = ruta.url.replace(":empresaId", empresaB).replace(":membresiaId", membresiaB);
-    const r = await ctx.app.inject({
-      method: ruta.metodo,
+  const pedir = (ruta: (typeof RUTAS_DE_EMPRESA)[number], empresa: string) => {
+    let url = ruta.url.replace(":empresaId", empresa).replace(":membresiaId", membresiaB);
+    for (const [k, v] of Object.entries(ruta.params ?? {})) url = url.replace(`:${k}`, v);
+    return ctx.app.inject({
+      method: ruta.metodo as "GET",
       url,
-      headers: { cookie: a.cookie },
-      ...("cuerpo" in ruta ? { payload: ruta.cuerpo } : {}),
+      headers: { cookie: a.cookie, ...(ruta.cabeceras ?? {}) },
+      ...(ruta.cuerpo !== undefined ? { payload: ruta.cuerpo as object } : {}),
     });
+  };
+
+  it.each(RUTAS_DE_EMPRESA)("SEC-01 › $metodo $url: el usuario de A no alcanza la empresa B", async (ruta) => {
+    const r = await pedir(ruta, empresaB);
     expect(r.statusCode).toBe(404);
     // La respuesta es idéntica a la de una empresa inexistente: no revela que B existe.
-    const inexistente = await ctx.app.inject({
-      method: ruta.metodo,
-      url: ruta.url.replace(":empresaId", "00000000-0000-4000-8000-000000000000").replace(":membresiaId", membresiaB),
-      headers: { cookie: a.cookie },
-      ...("cuerpo" in ruta ? { payload: ruta.cuerpo } : {}),
-    });
+    const inexistente = await pedir(ruta, "00000000-0000-4000-8000-000000000000");
     expect(r.json()).toEqual(inexistente.json());
+  });
+
+  it("SEC-01 › A no puede leer ni modificar un objeto de B usando su propia empresa", async () => {
+    const tipo = { clave: "cliente", nombre: "Cliente", campos: [{ clave: "nombre", nombre: "Nombre", tipo: "texto", obligatorio: true }] };
+    await ctx.app.inject({ method: "POST", url: `/api/v1/empresas/${empresaB}/tipos`, headers: { cookie: b.cookie }, payload: tipo });
+    await ctx.app.inject({ method: "POST", url: `/api/v1/empresas/${empresaA}/tipos`, headers: { cookie: a.cookie }, payload: tipo });
+    const creado = await ctx.app.inject({
+      method: "POST", url: `/api/v1/empresas/${empresaB}/tipos/cliente/objetos`, headers: { cookie: b.cookie },
+      payload: { atributos: { nombre: "Cliente secreto de B" } },
+    });
+    const idB = creado.json().objeto.id;
+    for (const sufijo of ["", "/historial", "/relaciones"]) {
+      const r = await ctx.app.inject({ method: "GET", url: `/api/v1/empresas/${empresaA}/objetos/${idB}${sufijo}`, headers: { cookie: a.cookie } });
+      expect(r.statusCode).toBe(404);
+    }
+    const p = await ctx.app.inject({
+      method: "PATCH", url: `/api/v1/empresas/${empresaA}/objetos/${idB}`, headers: { cookie: a.cookie, "if-match": '"1"' },
+      payload: { atributos: { nombre: "alterado" } },
+    });
+    expect(p.statusCode).toBe(404);
+    const lista = await ctx.app.inject({ method: "GET", url: `/api/v1/empresas/${empresaA}/tipos/cliente/objetos`, headers: { cookie: a.cookie } });
+    expect(JSON.stringify(lista.json())).not.toContain("secreto");
+    // Una referencia de A no puede apuntar a un objeto de B.
+    await ctx.app.inject({
+      method: "POST", url: `/api/v1/empresas/${empresaA}/tipos`, headers: { cookie: a.cookie },
+      payload: { clave: "venta", nombre: "Venta", campos: [{ clave: "cliente", nombre: "Cliente", tipo: "referencia", destino: "cliente" }] },
+    });
+    const ref = await ctx.app.inject({
+      method: "POST", url: `/api/v1/empresas/${empresaA}/tipos/venta/objetos`, headers: { cookie: a.cookie }, payload: { atributos: { cliente: idB } },
+    });
+    expect(ref.statusCode).toBe(422);
   });
 
   it("SEC-01 › B sigue intacta tras los intentos de A", async () => {
