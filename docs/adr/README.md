@@ -7,8 +7,8 @@ El detalle de cada decisión está resumido en `docs/planificacion/02_registro_d
 | 000 | Formato de ADR y control de cambios | Aceptada | Implementado en este directorio y `docs/requisitos/cambios.md` |
 | 001 | Monolito modular | Propuesta | Módulos detallados en E0.3 |
 | 002 | TypeScript en servidor y cliente | Propuesta | Node 26 LTS en CI, TypeScript 6.0 |
-| 003 | PostgreSQL + JSONB con JSON Schema | Propuesta | PostgreSQL 18; Ajv para esquemas de usuario |
-| 004 | Multi-tenant con RLS | Propuesta | Rol `plataforma_app` sin BYPASSRLS creado en la migración base |
+| 003 | PostgreSQL + JSONB con JSON Schema | Aceptada | PostgreSQL 18; Ajv para esquemas de usuario. Fase 1 usa SQL parametrizado con `pg`; Kysely se incorpora cuando las consultas dinámicas del motor (fase 2) lo justifiquen |
+| 004 | Multi-tenant con RLS | Aceptada | Rol `plataforma_app` sin BYPASSRLS creado en la migración base |
 | 005 | pg-boss + outbox | Propuesta | pg-boss 12 (Node ≥ 22.12) |
 | 006 | Eventos de dominio y concurrencia optimista | Propuesta | — |
 | 007 | Dinero decimal | Propuesta | `numeric` + decimal.js |
@@ -26,4 +26,4 @@ El detalle de cada decisión está resumido en `docs/planificacion/02_registro_d
 | 019 | Orden de fases ajustado | Propuesta | — |
 | 020 | Nombre técnico `plataforma` | Aceptada | Repositorio creado con ese nombre |
 
-Las propuestas pasan a «Aceptada» cuando Frank aprueba el pull request de la fase 0.
+Frank aprobó la fase 0 (PR 1, 2026-12-08). Las propuestas pasan a «Aceptada» al implementarse por primera vez, con su prueba.

@@ -5,6 +5,10 @@ const esquema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
   DATABASE_URL: z.string().url().optional(),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
+  /** Duración técnica de la sesión de acceso (no es un parámetro comercial). */
+  SESION_DURACION_HORAS: z.coerce.number().int().positive().max(720).default(12),
+  /** Intentos de registro/inicio de sesión por IP y minuto (SEC.R08). */
+  LIMITE_ACCESO_POR_MINUTO: z.coerce.number().int().positive().default(10),
 });
 
 export type Config = z.infer<typeof esquema>;
