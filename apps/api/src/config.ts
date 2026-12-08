@@ -9,6 +9,13 @@ const esquema = z.object({
   SESION_DURACION_HORAS: z.coerce.number().int().positive().max(720).default(12),
   /** Intentos de registro/inicio de sesión por IP y minuto (SEC.R08). */
   LIMITE_ACCESO_POR_MINUTO: z.coerce.number().int().positive().default(10),
+  /** Clave AES-256 en base64 para cifrar semillas MFA. Obligatoria en producción. */
+  MFA_CLAVE_CIFRADO: z.string().optional(),
+  /** Nombre que verá el usuario en su app autenticadora (nombre técnico hasta definir marca). */
+  MFA_EMISOR: z.string().default("plataforma"),
+}).refine((c) => c.NODE_ENV !== "produccion" || Boolean(c.MFA_CLAVE_CIFRADO), {
+  message: "MFA_CLAVE_CIFRADO es obligatoria en producción",
+  path: ["MFA_CLAVE_CIFRADO"],
 });
 
 export type Config = z.infer<typeof esquema>;

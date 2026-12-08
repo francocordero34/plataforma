@@ -6,7 +6,9 @@ Estados (06§1): **Cumplido**, **Parcial**, **Simulado**, **Bloqueado**, **Pendi
 |---|---|---|---|
 | CORE.R01 | Parcial | `test/aceptacion/registro.test.ts` (CORE-01) | Suscripción FREE de 6 meses (1g) |
 | CORE.R02 | Parcial | `test/seguridad/acceso-cruzado.test.ts` | Licencia por empresa (1e/1g) |
-| SEC.R01 | Parcial | `test/seguridad/revocacion.test.ts` | MFA (1c) |
+| SEC.R01 | Cumplido | `test/seguridad/revocacion.test.ts`, `test/seguridad/mfa.test.ts` | — |
+| SEC.R02 | Parcial | `test/seguridad/mfa.test.ts` (TOTP, recuperación, antirrepetición, bloqueo de desafío) | Obligatoriedad para cuentas internas (llegan con la consola, fase 10) |
+| CORE.R16 | Parcial | `test/seguridad/auditoria.test.ts` (append-only, cadena de hash, sin datos sensibles) | Período de retención (DP-05) y consulta para administradores |
 | SEC.R03 | Parcial | `test/seguridad/acceso-cruzado.test.ts` (sin contexto no se ve nada) | Trabajos, archivos, búsqueda, IA (fases siguientes) |
 | SEC.R04 | Cumplido para las tablas actuales | `test/seguridad/acceso-cruzado.test.ts` (RLS) | Cada tabla nueva |
 | SEC.R05 | Cumplido para las rutas actuales | Suite `acceso-cruzado` recorre toda ruta con `:empresaId` | Cada ruta nueva |

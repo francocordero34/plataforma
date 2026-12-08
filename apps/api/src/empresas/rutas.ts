@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { normalizarEmail } from "../identidad/credenciales.js";
 import { exigirActor } from "../identidad/sesiones.js";
+import { auditar } from "../plataforma/auditoria.js";
 import { type Pool, enTransaccion } from "../plataforma/db.js";
 import { ErrorApp, noEncontrado, prohibido } from "../plataforma/errores.js";
 import { enEmpresa } from "./contexto.js";
@@ -41,6 +42,7 @@ export function rutasEmpresas(app: FastifyInstance, pool: Pool) {
         id,
         actor.usuarioId,
       ]);
+      await auditar(c, { accion: "empresa.creada", objetivo: `empresa:${id}`, correlacion: req.id });
     });
     return reply.code(201).send({ empresa: { id, nombre: datos.nombre, actividad: datos.actividad ?? null } });
   });
@@ -85,6 +87,12 @@ export function rutasEmpresas(app: FastifyInstance, pool: Pool) {
         [usuario.id],
       );
       if (!r.rows[0]) throw new ErrorApp(409, "ya_es_miembro", "Esa persona ya pertenece a la empresa.");
+      await auditar(c, {
+        accion: "miembro.agregado",
+        objetivo: `membresia:${r.rows[0].id}`,
+        cambios: { usuario: usuario.id, rol: "operativo" },
+        correlacion: req.id,
+      });
       return { id: r.rows[0].id, rol: "operativo" as const };
     });
     return reply.code(201).send({ miembro });
@@ -106,6 +114,7 @@ export function rutasEmpresas(app: FastifyInstance, pool: Pool) {
           [req.params.membresiaId, actor.usuarioId],
         );
         if (r.rowCount === 0) throw noEncontrado();
+        await auditar(c, { accion: "miembro.quitado", objetivo: `membresia:${req.params.membresiaId}`, correlacion: req.id });
       });
       return reply.code(204).send();
     },

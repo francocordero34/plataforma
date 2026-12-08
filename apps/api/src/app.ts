@@ -4,8 +4,10 @@ import Fastify, { type FastifyInstance } from "fastify";
 import { ZodError } from "zod";
 import type { Config } from "./config.js";
 import { rutasEmpresas } from "./empresas/rutas.js";
+import { rutasMfa } from "./identidad/mfa.js";
 import { rutasIdentidad } from "./identidad/rutas.js";
 import { COOKIE_SESION, resolverActor } from "./identidad/sesiones.js";
+import { Cifrador } from "./plataforma/cifrado.js";
 import type { Pool } from "./plataforma/db.js";
 import { ErrorApp } from "./plataforma/errores.js";
 
@@ -71,7 +73,9 @@ export async function construirApp(config: Config, deps: Dependencias = {}): Pro
     app.addHook("onRequest", async (req) => {
       req.actor = await resolverActor(pool, req.cookies[COOKIE_SESION]);
     });
-    rutasIdentidad(app, pool, config);
+    const cifrador = config.MFA_CLAVE_CIFRADO ? new Cifrador(config.MFA_CLAVE_CIFRADO) : undefined;
+    rutasIdentidad(app, pool, config, cifrador);
+    rutasMfa(app, pool, config, cifrador);
     rutasEmpresas(app, pool);
   }
 
