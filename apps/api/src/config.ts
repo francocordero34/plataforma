@@ -3,6 +3,8 @@ import { z } from "zod";
 const esquema = z.object({
   NODE_ENV: z.enum(["desarrollo", "pruebas", "produccion"]).default("desarrollo"),
   PORT: z.coerce.number().int().positive().default(3000),
+  /** Interfaz de red: 127.0.0.1 = solo este computador (beta local); 0.0.0.0 = contenedores. */
+  HOST: z.string().min(1).default("0.0.0.0"),
   DATABASE_URL: z.string().url().optional(),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
   /** Duración técnica de la sesión de acceso (no es un parámetro comercial). */

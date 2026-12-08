@@ -58,7 +58,7 @@ describe("FIN · pantallas de finanzas", () => {
         ],
         totales: [{ clave: "2026-11", ingresos: { real: "40", previsto: "60" }, egresos: { real: "17", previsto: "0" }, neto: { real: "23", previsto: "60" } }],
         total: { ingresos: { real: "40", previsto: "60" }, egresos: { real: "17", previsto: "0" }, neto: { real: "23", previsto: "60" } },
-        saldos: [{ clave: "2026-11", inicial: "1000", final: "1023", aperturas: "0", finalProyectado: "1083" }], motivoSinSaldos: null,
+        saldos: [{ clave: "2026-11", inicial: "500", final: "1023", aperturas: "500", finalProyectado: "1083" }], motivoSinSaldos: null,
       } },
       [`GET ${B}/finanzas/flujo/entradas`]: { cuerpo: {
         entradas: [{ tipo: "real", fecha: "2026-11-12", sentido: "egreso", original: clp("7"), convertido: clp("7"), descripcion: "Insumos de oficina", fuente: { tipo: "movimiento", id: "m1" } },
@@ -71,6 +71,8 @@ describe("FIN · pantallas de finanzas", () => {
     const tabla = await screen.findByRole("table", { name: /Flujo de caja/ });
     expect(within(tabla).getByText("Saldo final proyectado")).toBeTruthy();
     expect(within(tabla).getByText("1.083")).toBeTruthy();
+    // Una cuenta que abre dentro del período: su saldo de apertura se muestra para que inicial + neto + apertura = final.
+    expect(within(tabla).getByRole("row", { name: /Saldo de apertura de cuentas/ })).toBeTruthy();
     await u.selectOptions(screen.getByLabelText("Vista"), "detalle");
     expect(llamadas.some((x) => x.ruta.includes("/finanzas/flujo?") && x.ruta.includes("vista=detalle"))).toBe(true);
     const fila = within(await screen.findByRole("table", { name: /Flujo de caja/ })).getByRole("row", { name: /Gastos operativos/ });

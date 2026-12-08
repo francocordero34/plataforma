@@ -9,6 +9,7 @@
     "test": "npm run test --workspaces --if-present",
     "migrate": "npm run migrate --workspace apps/api --",
     "licencias": "node scripts/verificar-licencias.mjs",
+    "datos-ejemplo": "node scripts/datos-ejemplo.mjs",
     "dev": "npm run dev --workspace apps/api",
     "dev:web": "npm run dev --workspace apps/web",
     "build": "npm run build --workspaces --if-present"
