@@ -26,6 +26,10 @@ export function Espacios({ empresaId }: { empresaId: string }) {
           <h2><Enlace href={`/e/${empresaId}/espacios/comercial`}>Cotizaciones y ventas</Enlace></h2>
           <p className="ayuda">Cotiza desde tu catálogo, comparte un enlace para que el cliente acepte y lleva ventas y cobros.</p>
         </li>
+        <li className="tarjeta destacada">
+          <h2><Enlace href={`/e/${empresaId}/espacios/finanzas`}>Finanzas</Enlace></h2>
+          <p className="ayuda">Caja, cuentas por pagar, flujo de caja, presupuestos, escenarios y conciliación bancaria.</p>
+        </li>
       </ul>
       {tipos.datos && tipos.datos.tipos.length > 0 && (
         <ul className="lista-tarjetas">

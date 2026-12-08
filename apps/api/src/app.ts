@@ -6,6 +6,7 @@ import type { Config } from "./config.js";
 import { rutasAutomatizaciones } from "./automatizaciones/rutas.js";
 import { rutasCatalogo } from "./catalogo/rutas.js";
 import { rutasComercial } from "./comercial/rutas.js";
+import { rutasFinanzas } from "./finanzas/rutas.js";
 import { rutasIa } from "./ia/rutas.js";
 import { rutasEmpresas } from "./empresas/rutas.js";
 import { rutasProcesos } from "./procesos/rutas.js";
@@ -98,6 +99,7 @@ export async function construirApp(config: Config, deps: Dependencias = {}): Pro
     rutasAutomatizaciones(app, pool);
     rutasIa(app, pool, config);
     rutasComercial(app, pool, config);
+    rutasFinanzas(app, pool, config);
   }
 
   return app;

@@ -2,7 +2,9 @@ import { useState } from "react";
 import { api } from "../api";
 import { Campo, Cargando, Enlace, MensajeError, Vacio } from "../componentes/basicos";
 import { separarMiles } from "../catalogo";
-import { ESTADO_PAGO } from "../comercial";
+import { ESTADO_PAGO, fecha, hoy } from "../comercial";
+import type { Dinero } from "../catalogo";
+import { type Conversion, cifra } from "../finanzas";
 import { useCarga } from "../useCarga";
 
 interface Grupo { clave: string; nombre: string; ventas: number; neto: string; cobrado?: string; costoEstimado: string | null; margenEstimado: string | null; lineasSinCosto: number }
@@ -93,6 +95,45 @@ export function Informacion({ empresaId }: { empresaId: string }) {
           )}
         </>
       )}
+      <Rentabilidad empresaId={empresaId} desde={desde} hasta={hasta} />
     </>
+  );
+}
+
+interface FilaRentabilidad { id: string | null; nombre: string; ingresos: Dinero; costos: Dinero; resultado: Dinero; margenPorcentaje: string | null }
+const DIMENSIONES = { cliente: "Cliente", proyecto: "Proyecto", centro_costo: "Centro de costo", producto: "Producto o servicio" } as const;
+
+/** Rentabilidad por cliente, proyecto, centro de costo o producto (FIN.R10), calculada en el servidor. */
+function Rentabilidad({ empresaId, desde, hasta }: { empresaId: string; desde: string; hasta: string }) {
+  const [dimension, setDimension] = useState<keyof typeof DIMENSIONES>("cliente");
+  const rango = { desde: desde || `${hoy().slice(0, 4)}-01-01`, hasta: hasta || hoy() };
+  const datos = useCarga(() => api<{ filas: FilaRentabilidad[]; conversion: Conversion; aviso: string }>(
+    "GET", `/empresas/${empresaId}/finanzas/rentabilidad?dimension=${dimension}&desde=${rango.desde}&hasta=${rango.hasta}`), [empresaId, dimension, rango.desde, rango.hasta]);
+  return (
+    <section className="tarjeta" aria-labelledby="titulo-rentabilidad">
+      <h2 id="titulo-rentabilidad">Rentabilidad</h2>
+      <p className="ayuda">Ingresos netos menos costos y gastos imputados, del {fecha(rango.desde)} al {fecha(rango.hasta)}. {datos.datos?.aviso}</p>
+      <div className="campo"><label htmlFor="rent-dim">Ver por</label>
+        <select id="rent-dim" value={dimension} onChange={(e) => setDimension(e.target.value as keyof typeof DIMENSIONES)}>
+          {Object.entries(DIMENSIONES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select></div>
+      {datos.cargando && !datos.datos && <Cargando />}
+      {datos.error && <MensajeError>{datos.error}</MensajeError>}
+      {datos.datos && !datos.datos.filas.length && <p>Sin datos en el período.</p>}
+      {datos.datos && datos.datos.filas.length > 0 && (
+        <div className="tabla-desplazable">
+          <table>
+            <thead><tr><th scope="col">{DIMENSIONES[dimension]}</th><th scope="col" className="numero">Ingresos</th><th scope="col" className="numero">Costos</th><th scope="col" className="numero">Resultado</th><th scope="col" className="numero">Margen</th></tr></thead>
+            <tbody>{datos.datos.filas.map((f) => (
+              <tr key={f.id ?? "sin"}>
+                <td>{f.nombre}</td><td className="numero">{cifra(f.ingresos.monto, f.ingresos.moneda)}</td><td className="numero">{cifra(f.costos.monto, f.costos.moneda)}</td>
+                <td className="numero">{cifra(f.resultado.monto, f.resultado.moneda)}</td><td className="numero">{f.margenPorcentaje === null ? "—" : `${f.margenPorcentaje.replace(".", ",").replace("-", "−")} %`}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
+      <p><Enlace href={`/e/${empresaId}/espacios/finanzas`}>Ver caja, saldos y flujo en Finanzas</Enlace></p>
+    </section>
   );
 }

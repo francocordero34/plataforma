@@ -159,3 +159,19 @@ tfoot tr.total th, tfoot tr.total td { font-weight: 700; border-top: 2px solid v
 .publica { max-width: 60rem; margin: 2rem auto; padding: 0 1.5rem; }
 @media (max-width: 70rem) { .linea-cotizacion { grid-template-columns: 1fr 1fr 1fr; } }
 th.numero { text-align: right; }
+
+/* Fase 5: finanzas */
+.flujo th[scope="row"] { font-weight: 400; color: var(--texto); white-space: nowrap; }
+.flujo tr.grupo th { background: #eef2f7; color: var(--texto); }
+.flujo tr.subtotal, .flujo tr.total { font-weight: 600; }
+.flujo tr.total th, .flujo tr.subtotal th { font-weight: 600; }
+.flujo tr.saldo { background: var(--azul-claro); }
+.flujo td { white-space: nowrap; }
+.previsto { color: var(--texto-suave); font-size: 0.85rem; }
+.sangria { padding-left: 1rem; display: inline-block; }
+tr.anulado td { color: var(--texto-suave); text-decoration: line-through; }
+tr.anulado td:last-child { text-decoration: none; }
+tr.negativo td, tr.negativo th { color: var(--rojo); }
+tr.detalle-linea > td { background: #f6f8fb; }
+.grilla-presupuesto input { width: 7rem; text-align: right; }
+.grilla-presupuesto select { max-width: 16rem; }
