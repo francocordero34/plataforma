@@ -4,9 +4,12 @@ import Fastify, { type FastifyInstance } from "fastify";
 import { ZodError } from "zod";
 import type { Config } from "./config.js";
 import { rutasEmpresas } from "./empresas/rutas.js";
+import { rutasMfa } from "./identidad/mfa.js";
 import { rutasIdentidad } from "./identidad/rutas.js";
 import { COOKIE_SESION, resolverActor } from "./identidad/sesiones.js";
+import { Cifrador } from "./plataforma/cifrado.js";
 import type { Pool } from "./plataforma/db.js";
+import { instalarTelemetria } from "./plataforma/telemetria.js";
 import { ErrorApp } from "./plataforma/errores.js";
 
 export interface Dependencias {
@@ -45,6 +48,9 @@ export async function construirApp(config: Config, deps: Dependencias = {}): Pro
       return reply.code(400).send({ error: { codigo: "datos_invalidos", mensaje } });
     }
     const estado = (error as { statusCode?: number }).statusCode;
+    if (estado === 429) {
+      return reply.code(429).send({ error: { codigo: "demasiados_intentos", mensaje: "Demasiados intentos. Espera un minuto e intenta de nuevo." } });
+    }
     if (estado && estado < 500) {
       return reply.code(estado).send({ error: { codigo: "solicitud_invalida", mensaje: "Solicitud inválida." } });
     }
@@ -68,10 +74,13 @@ export async function construirApp(config: Config, deps: Dependencias = {}): Pro
 
   const pool = deps.pool;
   if (pool) {
+    instalarTelemetria(app, pool, config.TELEMETRIA_CLAVE_SEUDONIMO);
     app.addHook("onRequest", async (req) => {
       req.actor = await resolverActor(pool, req.cookies[COOKIE_SESION]);
     });
-    rutasIdentidad(app, pool, config);
+    const cifrador = config.MFA_CLAVE_CIFRADO ? new Cifrador(config.MFA_CLAVE_CIFRADO) : undefined;
+    rutasIdentidad(app, pool, config, cifrador);
+    rutasMfa(app, pool, config, cifrador);
     rutasEmpresas(app, pool);
   }
 

@@ -6,10 +6,20 @@ import { cargarConfig } from "../../src/config.js";
 
 export const URL_BASE = process.env.DATABASE_URL;
 export const hayBase = Boolean(URL_BASE);
+/** Clave fija solo para pruebas (32 bytes en base64); nunca se usa fuera de la suite. */
+export const CLAVE_CIFRADO_PRUEBAS = Buffer.alloc(32, 7).toString("base64");
 
 export async function nuevaApp(extra: Record<string, string> = {}) {
   const pool = new pg.Pool({ connectionString: URL_BASE, max: 4 });
-  const config = cargarConfig({ NODE_ENV: "pruebas", LOG_LEVEL: "fatal", DATABASE_URL: URL_BASE, ...extra });
+  const config = cargarConfig({
+    NODE_ENV: "pruebas",
+    LOG_LEVEL: "fatal",
+    DATABASE_URL: URL_BASE,
+    MFA_CLAVE_CIFRADO: CLAVE_CIFRADO_PRUEBAS,
+    // Holgado para que las suites que registran varias personas no choquen con el límite; hay una prueba propia del límite.
+    LIMITE_ACCESO_POR_MINUTO: "100",
+    ...extra,
+  });
   const app = await construirApp(config, { pool });
   return { app, pool, cerrar: async () => { await app.close(); await pool.end(); } };
 }

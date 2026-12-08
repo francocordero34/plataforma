@@ -9,6 +9,18 @@ const esquema = z.object({
   SESION_DURACION_HORAS: z.coerce.number().int().positive().max(720).default(12),
   /** Intentos de registro/inicio de sesión por IP y minuto (SEC.R08). */
   LIMITE_ACCESO_POR_MINUTO: z.coerce.number().int().positive().default(10),
+  /** Clave AES-256 en base64 para cifrar semillas MFA. Obligatoria en producción. */
+  MFA_CLAVE_CIFRADO: z.string().optional(),
+  /** Nombre que verá el usuario en su app autenticadora (nombre técnico hasta definir marca). */
+  MFA_EMISOR: z.string().default("plataforma"),
+  /** Clave (base64) para seudonimizar IDs en la telemetría. Obligatoria en producción. */
+  TELEMETRIA_CLAVE_SEUDONIMO: z.string().optional(),
+}).refine((c) => c.NODE_ENV !== "produccion" || Boolean(c.MFA_CLAVE_CIFRADO), {
+  message: "MFA_CLAVE_CIFRADO es obligatoria en producción",
+  path: ["MFA_CLAVE_CIFRADO"],
+}).refine((c) => c.NODE_ENV !== "produccion" || Boolean(c.TELEMETRIA_CLAVE_SEUDONIMO), {
+  message: "TELEMETRIA_CLAVE_SEUDONIMO es obligatoria en producción",
+  path: ["TELEMETRIA_CLAVE_SEUDONIMO"],
 });
 
 export type Config = z.infer<typeof esquema>;
