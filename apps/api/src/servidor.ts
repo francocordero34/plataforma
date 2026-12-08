@@ -11,7 +11,7 @@ const app = await construirApp(
   pool ? { pool, verificarBase: async () => void (await pool.query("select 1")) } : {},
 );
 
-await app.listen({ port: config.PORT, host: "0.0.0.0" });
+await app.listen({ port: config.PORT, host: config.HOST });
 
 // Publicador del outbox: entrega los eventos pendientes a sus consumidores (automatizaciones, ventas
 // desde cotizaciones aceptadas). Cada evento se procesa una sola vez; si hay varios servidores, la

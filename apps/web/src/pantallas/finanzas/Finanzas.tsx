@@ -230,6 +230,9 @@ function Flujo({ empresaId }: { empresaId: string }) {
                 {datos.datos.saldos && (
                   <tr className="saldo"><th scope="row">Saldo inicial</th>{datos.datos.saldos.map((s) => <td key={s.clave} className="numero">{cifra(s.inicial)}</td>)}<td /></tr>
                 )}
+                {datos.datos.saldos?.some((s) => Number(s.aperturas) !== 0) && (
+                  <tr className="saldo"><th scope="row">Saldo de apertura de cuentas</th>{datos.datos.saldos.map((s) => <td key={s.clave} className="numero">{Number(s.aperturas) !== 0 ? cifra(s.aperturas) : "—"}</td>)}<td /></tr>
+                )}
                 {(["ingreso", "egreso"] as const).map((s) => (
                   <FilasSentido key={s} titulo={s === "ingreso" ? "Entradas" : "Salidas"} filas={datos.datos!.categorias.filter((c) => c.sentido === s)}
                     periodos={datos.datos!.periodos} celda={celda} total={datos.datos!.total[s === "ingreso" ? "ingresos" : "egresos"]}
