@@ -27,5 +27,6 @@ El detalle de cada decisión está resumido en `docs/planificacion/02_registro_d
 | 020 | Nombre técnico `plataforma` | Aceptada | Repositorio creado con ese nombre |
 | 021 | Cotizaciones versionadas, PDF en servidor y enlaces públicos | Aceptada | [0021-documentos-comerciales.md](0021-documentos-comerciales.md) |
 | 022 | Finanzas operativas: caja única, presupuesto versionado, escenarios aislados, extractos como evidencia | Aceptada | [0022-finanzas-operativas.md](0022-finanzas-operativas.md) |
+| 023 | Órdenes de compra a proveedores, con PDF, enlace y paso a cuentas por pagar | Aceptada | [0023-ordenes-de-compra.md](0023-ordenes-de-compra.md) |
 
 Frank aprobó la fase 0 (PR 1, 2026-12-08). Las propuestas pasan a «Aceptada» al implementarse por primera vez, con su prueba.

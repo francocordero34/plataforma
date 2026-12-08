@@ -310,6 +310,9 @@ function DetalleCxp({ empresaId, id, cuentas, puedeEditar, alCambiar }: { empres
   return (
     <section className="tarjeta" aria-labelledby="t-cxp">
       <h2 id="t-cxp">N.º {x.numero} · {x.proveedor}</h2>
+      {x.ordenCompra && (
+        <p>Viene de la <Enlace href={`/e/${empresaId}/espacios/compras/ordenes/${x.ordenCompra.id}`}>orden de compra N.º {x.ordenCompra.numero}</Enlace>.</p>
+      )}
       {error && <MensajeError>{error}</MensajeError>}
       <dl className="cifras">
         <div><dt>Total</dt><dd>{monto(x.total)}</dd></div><div><dt>Pagado</dt><dd>{monto(x.pagado)}</dd></div>

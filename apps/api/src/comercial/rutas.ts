@@ -15,6 +15,8 @@ import { RUTAS_COTIZACIONES, rutasCotizaciones } from "./cotizaciones.js";
 import { GeneradorPdf } from "./pdf.js";
 import { TIPO_CLIENTES, TIPO_OPORTUNIDADES, exigirDeTipo, prepararComercial } from "./preparacion.js";
 import { rutasPublicas } from "./publico.js";
+import { RUTAS_COMPRAS, rutasOrdenesCompra } from "../compras/ordenes.js";
+import { rutasPublicasCompras } from "../compras/publico.js";
 import { type FilaVenta, RUTAS_VENTAS, SELECT_VENTA, rutasVentas, ventaJson } from "./ventas.js";
 
 const UUID_PRUEBA = "00000000-0000-4000-8000-000000000009";
@@ -30,6 +32,7 @@ export const RUTAS_COMERCIAL = [
   { metodo: "PATCH", url: `${P}/impuestos/:impuestoId`, params: { impuestoId: UUID_PRUEBA }, cuerpo: { activo: false }, cabeceras: { "if-match": '"1"' } },
   ...RUTAS_COTIZACIONES,
   ...RUTAS_VENTAS,
+  ...RUTAS_COMPRAS,
 ] as const;
 
 const tasa = decimal.refine((s) => new D(s).gte(0) && new D(s).lte(100), "La tasa es un porcentaje entre 0 y 100.");
@@ -47,6 +50,9 @@ export function rutasComercial(app: FastifyInstance, pool: Pool, config: Config)
   rutasCotizaciones(app, pool, config, pdf);
   rutasVentas(app, pool);
   rutasPublicas(app, pool, config, pdf);
+  // Órdenes de compra: comparten el generador de PDF con las cotizaciones.
+  rutasOrdenesCompra(app, pool, config, pdf);
+  rutasPublicasCompras(app, pool, config, pdf);
 
   type Params = { empresaId: string; impuestoId: string; clienteId: string };
   const en = <T>(req: FastifyRequest<{ Params: Partial<Params> }>, fn: Parameters<typeof enEmpresa<T>>[3]) =>

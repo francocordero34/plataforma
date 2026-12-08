@@ -33,7 +33,7 @@ export interface DocumentoCotizacion {
   huella: string | null;
 }
 
-const esc = (s: unknown) =>
+export const esc = (s: unknown) =>
   String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]!);
 
 /** Formato chileno de montos según los decimales ISO de la moneda (CLP sin decimales). */
@@ -44,8 +44,8 @@ export function formatoMonto(monto: string, moneda: string): string {
   const f = dec > 0 ? `,${frac.padEnd(dec, "0").slice(0, dec)}` : "";
   return `${monto.startsWith("-") ? "-" : ""}${moneda} ${miles}${f}`;
 }
-const cantidad = (s: string) => s.replace(".", ",");
-const fecha = (iso: string | null) => (iso ? iso.slice(0, 10).split("-").reverse().join("-") : "—");
+export const cantidad = (s: string) => s.replace(".", ",");
+export const fecha = (iso: string | null) => (iso ? iso.slice(0, 10).split("-").reverse().join("-") : "—");
 
 const ESTADOS: Record<string, string> = {
   borrador: "BORRADOR · sin validez", emitida: "", reemplazada: "REEMPLAZADA por una versión posterior",

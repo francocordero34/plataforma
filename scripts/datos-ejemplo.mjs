@@ -203,6 +203,37 @@ async function cargarEmpresa(NOMBRE, activarPago) {
     ["Pesimista", "pesimista", { ingresosPct: "-25", gastosPct: "5", tasaCobroPct: "75", retrasoCobrosDias: 30 }],
   ]) await post("/finanzas/escenarios", { nombre, tipo, meses: 3, presupuestoId: pid, variables });
 
+  // Compras: proveedores y órdenes de compra (una recibida, que ya está en cuentas por pagar; una
+  // confirmada por el proveedor; una enviada y un borrador). Montos fijos, sin usar el generador.
+  await post("/compras/preparar", {});
+  const datosProveedores = [
+    { nombre: "Distribuidora Andes Ltda. (ficticia)", identificacion: "76.000.001-0", giro: "Venta de materiales de construcción", direccion: "Av. Inventada 1234, Santiago", contacto: "Ventas (ficticio)", correo: "ventas@andes.ejemplo.test", condicion_pago: "30 días" },
+    { nombre: "Pinturas del Sur SpA (ficticia)", identificacion: "76.000.002-9", giro: "Fabricación de pinturas", direccion: "Calle Imaginaria 55, Concepción", contacto: "Encargada comercial (ficticia)", correo: "pedidos@pinturassur.ejemplo.test", condicion_pago: "Contado" },
+    { nombre: "Herramientas Pacífico (ficticia)", identificacion: "76.000.003-7", giro: "Importación de herramientas", direccion: "Pasaje Supuesto 9, Valparaíso", condicion_pago: "45 días" },
+  ];
+  const proveedores = [];
+  for (const atributos of datosProveedores) proveedores.push((await post("/tipos/proveedores/objetos", { atributos })).objeto.id);
+  const lugar = "Bodega Ferretería Los Aromos, Calle Ficticia 100";
+  const oc = async (proveedorId, lineasOc, extra = {}) =>
+    (await post("/ordenes-compra", { proveedorId, lineas: lineasOc, lugarEntrega: lugar, fechaEntrega: sumarDias(hoyIso, 7), ...extra })).ordenCompra;
+  const emitirOc = async (o) => {
+    const r = await fetch(`${BASE}${A}/ordenes-compra/${o.id}/emitir`, { method: "POST", headers: { cookie, "if-match": `"${o.version}"` } });
+    if (!r.ok) throw new Error(`emitir orden → ${r.status}: ${await r.text()}`);
+    return (await r.json()).ordenCompra;
+  };
+  const o1 = await emitirOc(await oc(proveedores[0], [{ productoId: productos[0], cantidad: "80" }, { productoId: productos[3], cantidad: "10" }], { referencia: "Cotización del proveedor N.º 1201 (ficticia)" }));
+  await post(`/ordenes-compra/${o1.id}/respuesta`, { decision: "confirmada", nombre: "Ventas Distribuidora Andes (ficticio)" });
+  const o1v = (await llamar("GET", `${A}/ordenes-compra/${o1.id}`)).ordenCompra.version;
+  const rec = await fetch(`${BASE}${A}/ordenes-compra/${o1.id}/recibir`, {
+    method: "POST", headers: { cookie, "content-type": "application/json", "if-match": `"${o1v}"` },
+    body: JSON.stringify({ fecha: hoyIso, categoriaId: insumos, centroCostoId: tienda, vencimiento: sumarDias(hoyIso, 30), referencia: "Factura 55012 (ficticia)" }),
+  });
+  if (!rec.ok) throw new Error(`recibir orden → ${rec.status}: ${await rec.text()}`);
+  const o2 = await emitirOc(await oc(proveedores[1], [{ productoId: productos[1], cantidad: "24" }]));
+  await post(`/ordenes-compra/${o2.id}/respuesta`, { decision: "confirmada", nombre: "Encargada comercial (ficticia)", comentario: "Despachamos el jueves." });
+  await emitirOc(await oc(proveedores[2], [{ productoId: productos[2], cantidad: "4" }, { descripcion: "Brocas surtidas (caja)", cantidad: "6", precio: clp(8900) }]));
+  await oc(proveedores[0], [{ productoId: productos[0], cantidad: "120" }], { notas: "Borrador de ejemplo: aún no se envía." });
+
   // Opcional: funciones de pago activadas para comparar con FREE
   if (activarPago) {
     const require = createRequire(import.meta.url);

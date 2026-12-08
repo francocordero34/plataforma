@@ -40,6 +40,8 @@ const esquema = z.object({
    * si termina la vigencia de la cotización. Es un límite técnico de exposición, no comercial.
    */
   ENLACE_COTIZACION_DIAS_MAXIMO: z.coerce.number().int().min(1).max(365).default(30),
+  /** Plazo máximo de un enlace de orden de compra para el proveedor, en días (seguridad, técnico, no comercial). */
+  ENLACE_ORDEN_COMPRA_DIAS_MAXIMO: z.coerce.number().int().min(1).max(365).default(30),
   /** Peticiones por IP y minuto a los endpoints públicos (SEC.R08). */
   LIMITE_PUBLICO_POR_MINUTO: z.coerce.number().int().positive().default(30),
   /** Cada cuánto entrega eventos el publicador del outbox (técnico); 0 lo apaga (pruebas). */

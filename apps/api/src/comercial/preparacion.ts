@@ -15,10 +15,10 @@ export const TIPO_PRODUCTOS = "productos";
 export const TIPO_OPORTUNIDADES = "oportunidades";
 export const TIPO_PROYECTOS = "proyectos";
 
-const t = (clave: string, nombre: string, obligatorio = false): DefinicionCampo => ({ clave, nombre, tipo: "texto", obligatorio, maxLongitud: 2000 });
+export const t = (clave: string, nombre: string, obligatorio = false): DefinicionCampo => ({ clave, nombre, tipo: "texto", obligatorio, maxLongitud: 2000 });
 const ETAPAS = ["Prospecto", "Calificada", "Cotizada", "Ganada", "Perdida"];
 
-const BASE: { clave: string; nombre: string; campos: DefinicionCampo[] }[] = [
+const BASE: TipoBase[] = [
   {
     clave: TIPO_CLIENTES,
     nombre: "Clientes",
@@ -58,13 +58,16 @@ const BASE: { clave: string; nombre: string; campos: DefinicionCampo[] }[] = [
   },
 ];
 
-async function tipoOpcional(c: Cliente, clave: string) {
+export async function tipoOpcional(c: Cliente, clave: string) {
   try { return await leerTipo(c, clave); } catch { return null; }
 }
 
-export async function prepararComercial(c: Cliente, actorId: string) {
+export interface TipoBase { clave: string; nombre: string; campos: DefinicionCampo[] }
+
+/** Crea los tipos que falten y agrega a los existentes los campos base que no tengan, sin borrar nada. */
+export async function prepararTipos(c: Cliente, actorId: string, tipos: TipoBase[], modulo: string) {
   const resultado: { tipo: string; accion: "creado" | "ampliado" | "sin_cambios"; camposAgregados: string[] }[] = [];
-  for (const b of BASE) {
+  for (const b of tipos) {
     const actual = await tipoOpcional(c, b.clave);
     if (!actual) {
       await crearTipo(c, actorId, b);
@@ -76,12 +79,17 @@ export async function prepararComercial(c: Cliente, actorId: string) {
       const existente = actual.campos.find((x) => x.clave === campo.clave);
       if (!existente) { faltan.push({ ...campo, obligatorio: false }); continue; }
       if (existente.tipo !== campo.tipo) {
-        throw new ErrorApp(409, "campo_incompatible", `«${actual.nombre}» ya tiene el campo «${existente.nombre}» con otro tipo (${existente.tipo}); el módulo comercial lo necesita como ${campo.tipo}.`);
+        throw new ErrorApp(409, "campo_incompatible", `«${actual.nombre}» ya tiene el campo «${existente.nombre}» con otro tipo (${existente.tipo}); ${modulo} lo necesita como ${campo.tipo}.`);
       }
     }
     if (faltan.length) await versionarTipo(c, actorId, b.clave, { campos: [...actual.campos, ...faltan] });
     resultado.push({ tipo: b.clave, accion: faltan.length ? "ampliado" : "sin_cambios", camposAgregados: faltan.map((x) => x.clave) });
   }
+  return resultado;
+}
+
+export async function prepararComercial(c: Cliente, actorId: string) {
+  const resultado = await prepararTipos(c, actorId, BASE, "el módulo comercial");
   // Punto de partida de las etapas ganada/perdida, solo si existen como opción y no hay nada configurado.
   const op = await leerTipo(c, TIPO_OPORTUNIDADES);
   const etapa = op.campos.find((x) => x.clave === "etapa");

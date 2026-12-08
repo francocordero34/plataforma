@@ -7,6 +7,8 @@ import { Acceso } from "./pantallas/Acceso";
 import { Asistente } from "./pantallas/Asistente";
 import { Comercial } from "./pantallas/comercial/Comercial";
 import { Finanzas } from "./pantallas/finanzas/Finanzas";
+import { Compras } from "./pantallas/compras/Compras";
+import { OrdenCompraPublica } from "./pantallas/OrdenCompraPublica";
 import { CotizacionPublica } from "./pantallas/CotizacionPublica";
 import { Informacion } from "./pantallas/Informacion";
 import { Configuracion } from "./pantallas/Configuracion";
@@ -18,11 +20,13 @@ import { Inicio } from "./pantallas/Inicio";
 import { NuevaEmpresa } from "./pantallas/NuevaEmpresa";
 import { useCarga } from "./useCarga";
 
-/** La página pública de una cotización no necesita cuenta: se atiende antes que todo lo demás. */
+/** Las páginas públicas de cotización y de orden de compra no necesitan cuenta: se atiende antes que todo lo demás. */
 export function App() {
   const ruta = useRuta();
   const publica = /^\/c\/([A-Za-z0-9_-]{20,})\/?$/.exec(ruta);
   if (publica) return <CotizacionPublica token={publica[1]!} />;
+  const ordenPublica = /^\/oc\/([A-Za-z0-9_-]{20,})\/?$/.exec(ruta);
+  if (ordenPublica) return <OrdenCompraPublica token={ordenPublica[1]!} />;
   return <AppPrivada />;
 }
 
@@ -85,7 +89,10 @@ function AppPrivada() {
       {seccion.clave === "espacios" && enEmpresa?.resto && (enEmpresa.resto === "finanzas" || enEmpresa.resto.startsWith("finanzas/")) && (
         <Finanzas empresaId={empresa.empresaId} resto={enEmpresa.resto} />
       )}
-      {seccion.clave === "espacios" && enEmpresa?.resto && enEmpresa.resto !== "nuevo" && enEmpresa.resto !== "comercial" && enEmpresa.resto !== "finanzas" && !enEmpresa.resto.includes("/") && (
+      {seccion.clave === "espacios" && enEmpresa?.resto && (enEmpresa.resto === "compras" || enEmpresa.resto.startsWith("compras/")) && (
+        <Compras empresaId={empresa.empresaId} resto={enEmpresa.resto} />
+      )}
+      {seccion.clave === "espacios" && enEmpresa?.resto && !["nuevo", "comercial", "finanzas", "compras"].includes(enEmpresa.resto) && !enEmpresa.resto.includes("/") && (
         <Espacio key={enEmpresa.resto} empresaId={empresa.empresaId} clave={enEmpresa.resto} />
       )}
       {seccion.clave === "informacion" && <Informacion empresaId={empresa.empresaId} />}
