@@ -20,7 +20,7 @@ describe.skipIf(!hayBase)("CORE.R12 / CORE.R13 · automatizaciones simples", () 
   const ejecuciones = async (id: string) => (await pedir("GET", `/automatizaciones/${id}/ejecuciones`)).json().ejecuciones;
   /** Entrega eventos hasta que no quede ninguno (con tope, para que un ciclo no cuelgue la prueba). */
   const drenar = async () => {
-    for (let i = 0; i < 30; i++) if ((await procesarOutbox(ctx.pool, 500)).procesados === 0) return i;
+    for (let i = 0; i < 30; i++) if ((await procesarOutbox(ctx.pool, 500, empresa)).procesados === 0) return i;
     throw new Error("El outbox no se vació");
   };
   const urgenteSiAlta = {
@@ -117,7 +117,7 @@ describe.skipIf(!hayBase)("CORE.R12 / CORE.R13 · automatizaciones simples", () 
       `INSERT INTO app.outbox (tenant_id, tipo, agregado_id, payload, profundidad) VALUES ($1, 'objeto.creado', $2, $3, $4)`,
       [empresa, t.id, JSON.stringify({ tipo: "tarea", version: 2, campos: [] }), PROFUNDIDAD_MAXIMA],
     );
-    const r = await procesarOutbox(ctx.pool, 500);
+    const r = await procesarOutbox(ctx.pool, 500, empresa);
     expect(r.fallidos).toBe(0);
     const ej = (await ejecuciones(auto.id)).find((e: { objetoId: string }) => e.objetoId === t.id);
     expect(ej).toMatchObject({ resultado: "error" });
@@ -133,7 +133,7 @@ describe.skipIf(!hayBase)("CORE.R12 / CORE.R13 · automatizaciones simples", () 
     await drenar();
     const a = (await pedir("POST", "/automatizaciones", { nombre: "Mala", definicion: mala })).json().automatizacion;
     const t = await crearTarea({ titulo: "Con falla", prioridad: "alta" });
-    const r = await procesarOutbox(ctx.pool, 500);
+    const r = await procesarOutbox(ctx.pool, 500, empresa);
     expect(r.fallidos).toBe(0);
     expect((await ejecuciones(a.id))[0]).toMatchObject({ resultado: "error" });
     // La otra automatización sí actuó sobre el mismo evento.

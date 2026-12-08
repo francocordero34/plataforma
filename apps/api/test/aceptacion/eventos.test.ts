@@ -91,7 +91,7 @@ describe.skipIf(!hayBase)("CORE-06 / CORE-04 · eventos, idempotencia y deshacer
 
   it("CORE-06 › un evento entregado de nuevo no repite el efecto del consumidor", async () => {
     const o = (await pedir("POST", "/tipos/venta/objetos", { atributos: { detalle: "Para consumir" } })).json().objeto;
-    await procesarOutbox(ctx.pool, 500);
+    await procesarOutbox(ctx.pool, 500, empresa);
     const [ev] = (await enTransaccion(ctx.pool, { tenantId: empresa }, (c) => c.query<{ id: string }>("SELECT id::text FROM app.outbox WHERE agregado_id = $1", [o.id]))).rows;
     expect(efectos.get(ev!.id)).toBe(1);
     // Simula una entrega duplicada: el publicador vuelve a ver el evento como pendiente.
@@ -99,21 +99,21 @@ describe.skipIf(!hayBase)("CORE-06 / CORE-04 · eventos, idempotencia y deshacer
     await admin.connect();
     await admin.query("UPDATE app.outbox SET publicado_en = NULL, reclamado_hasta = NULL WHERE id = $1", [ev!.id]);
     await admin.end();
-    await procesarOutbox(ctx.pool, 500);
+    await procesarOutbox(ctx.pool, 500, empresa);
     expect(efectos.get(ev!.id)).toBe(1);
   });
 
   it("un consumidor que falla se reintenta, y su efecto queda una sola vez", async () => {
     const o = (await pedir("POST", "/tipos/venta/objetos", { atributos: { detalle: "Falla primero" } })).json().objeto;
     fallarUnaVez = new Set([o.id]);
-    await procesarOutbox(ctx.pool, 500);
+    await procesarOutbox(ctx.pool, 500, empresa);
     const [ev] = (await enTransaccion(ctx.pool, { tenantId: empresa }, (c) =>
       c.query<{ id: string; publicado_en: Date | null; ultimo_error: string | null }>("SELECT id::text, publicado_en, ultimo_error FROM app.outbox WHERE agregado_id = $1", [o.id]),
     )).rows;
     expect(ev!.publicado_en).toBeNull();
     expect(ev!.ultimo_error).toBe("falla simulada");
     expect(efectos.get(ev!.id)).toBeUndefined();
-    await procesarOutbox(ctx.pool, 500);
+    await procesarOutbox(ctx.pool, 500, empresa);
     expect(efectos.get(ev!.id)).toBe(1);
   });
 
@@ -139,7 +139,7 @@ describe.skipIf(!hayBase)("CORE-06 / CORE-04 · eventos, idempotencia y deshacer
   it("CORE-04 › deshacer informa si el cambio ya produjo un efecto externo irreversible", async () => {
     const o = (await pedir("POST", "/tipos/venta/objetos", { atributos: { detalle: "Con aviso" } })).json().objeto;
     await pedir("PATCH", `/objetos/${o.id}`, { atributos: { detalle: "Notificado" } }, { "if-match": '"1"' });
-    await procesarOutbox(ctx.pool, 500); // el «correo simulado» consume el cambio
+    await procesarOutbox(ctx.pool, 500, empresa); // el «correo simulado» consume el cambio
     const d = await pedir("POST", `/objetos/${o.id}/deshacer`, undefined, { "if-match": '"2"' });
     expect(d.statusCode).toBe(200);
     expect(d.json().irreversibles[0]).toContain("prueba.correo_simulado");

@@ -55,12 +55,14 @@ GRANT SELECT, INSERT ON app.outbox, app.consumo_evento, app.clave_idempotencia T
 
 -- El publicador necesita ver eventos de todas las empresas, pero solo lo mínimo: reclama un lote
 -- (id, empresa, tipo) y después procesa cada evento dentro del contexto de su empresa.
-CREATE FUNCTION app.reclamar_eventos(p_limite int, p_segundos int)
+-- p_tenant opcional: permite vaciar la cola de una sola empresa (pruebas aisladas, reprocesos dirigidos).
+CREATE FUNCTION app.reclamar_eventos(p_limite int, p_segundos int, p_tenant uuid DEFAULT NULL)
 RETURNS TABLE (id bigint, tenant_id uuid) LANGUAGE sql SECURITY DEFINER SET search_path = app, pg_temp AS $$
   UPDATE app.outbox o SET reclamado_hasta = clock_timestamp() + make_interval(secs => p_segundos), intentos = o.intentos + 1
    WHERE o.id IN (
      SELECT x.id FROM app.outbox x
       WHERE x.publicado_en IS NULL AND (x.reclamado_hasta IS NULL OR x.reclamado_hasta < clock_timestamp()) AND x.intentos < 10
+        AND (p_tenant IS NULL OR x.tenant_id = p_tenant)
       ORDER BY x.id LIMIT p_limite FOR UPDATE SKIP LOCKED)
   RETURNING o.id, o.tenant_id
 $$;
@@ -75,12 +77,12 @@ RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = app, pg_temp AS $$
    WHERE id = p_id AND tenant_id = app.tenant_actual()
 $$;
 
-REVOKE ALL ON FUNCTION app.reclamar_eventos(int, int), app.cerrar_evento(bigint, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app.reclamar_eventos(int, int), app.cerrar_evento(bigint, text) TO plataforma_app;
+REVOKE ALL ON FUNCTION app.reclamar_eventos(int, int, uuid), app.cerrar_evento(bigint, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION app.reclamar_eventos(int, int, uuid), app.cerrar_evento(bigint, text) TO plataforma_app;
 
 -- Down Migration
 DROP FUNCTION app.cerrar_evento(bigint, text);
-DROP FUNCTION app.reclamar_eventos(int, int);
+DROP FUNCTION app.reclamar_eventos(int, int, uuid);
 REVOKE ALL ON app.outbox, app.consumo_evento, app.clave_idempotencia FROM plataforma_app;
 DROP TABLE app.clave_idempotencia;
 DROP TABLE app.consumo_evento;

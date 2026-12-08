@@ -60,9 +60,9 @@ export function registrarConsumidor(k: Consumidor) {
  * de su empresa; el registro de consumo y los efectos del consumidor se confirman juntos, así que
  * un reintento nunca repite el efecto. Devuelve cuántos eventos cerró.
  */
-export async function procesarOutbox(pool: Pool, limite = 50): Promise<{ procesados: number; fallidos: number }> {
+export async function procesarOutbox(pool: Pool, limite = 50, soloEmpresa?: string): Promise<{ procesados: number; fallidos: number }> {
   const lote = await enTransaccion(pool, {}, (c) =>
-    c.query<{ id: string; tenant_id: string }>("SELECT id::text, tenant_id FROM app.reclamar_eventos($1, 60)", [limite]),
+    c.query<{ id: string; tenant_id: string }>("SELECT id::text, tenant_id FROM app.reclamar_eventos($1, 60, $2)", [limite, soloEmpresa ?? null]),
   );
   let procesados = 0;
   let fallidos = 0;
